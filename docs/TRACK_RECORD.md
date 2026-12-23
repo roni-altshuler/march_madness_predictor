@@ -65,3 +65,7 @@ for one unscored game. The existing duplicate-exclusion policy, probability tie
 rule, fixed holdout and training/calibration checks are unchanged; no earliest or
 latest forecast is selected. The published view remains unscored with no eligible
 publication ledger, even when historical results exist for the selected season.
+
+The [Match centre](MATCH_CENTRE.md) adds a separate retrospective replay of
+the filled seed bracket. It never counts as a published bracket record or
+changes the actual-opponent seed totals above.

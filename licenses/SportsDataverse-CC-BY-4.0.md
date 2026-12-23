@@ -18,3 +18,10 @@ cross-check reconstructed NCAA main-bracket results; retain available scores
 and UTC dates. No endorsement by SportsDataverse, ESPN or NCAA is implied.
 Every downloaded file's URL, SHA-256 hash and measured coverage are recorded
 in data/derived/schedule_coverage.json.
+
+Match centre additions, retrieved 2026-12-23, also adapt the team's box scores
+from https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/espn_mens_college_basketball_team_boxscores
+and schedules into compact event rows, estimated possessions, pregame team
+statistics and experimental probabilities. These derived data use the same
+attribution and CC BY 4.0 license. Source URLs and SHA-256 hashes are in
+data/centre/sources.json. Scope and changes are detailed in docs/MATCH_CENTRE.md.

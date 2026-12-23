@@ -1,5 +1,7 @@
 """Public static build: publish Python-computed lookup tables, never train in a browser."""
+import json
 import shutil
+from .centre import centre_summary, season_centre
 import hashlib
 from .data import ROOT,dump
 from .server import load_state
@@ -21,6 +23,12 @@ def export_static():
     summary={k:state[k] for k in ('provenance','field','evaluation','models','coverage')}
     summary['years']=sorted(map(int,state['archive']),reverse=True)
     summary['track_record']=track_summary(state['track_record'])
+    summary['centre'] = centre_summary()
+    centre = output / 'data/centre'
+    centre.mkdir(parents=True, exist_ok=True)
+    for year in summary['centre']['years']:
+        (centre / f'{year}.json').write_text(
+            json.dumps(season_centre(year), separators=(',', ':'), allow_nan=False), encoding='utf-8')
     dump(output/'data/summary.json',summary)
     dump(output/'data/track_record.json',state['track_record'])
     team_index = {}

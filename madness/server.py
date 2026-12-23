@@ -3,6 +3,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 import json
 import hashlib
+from .centre import centre_summary, season_centre
 from .data import ROOT, read, feature_table
 from .model import predict, vector
 from .bracket import historical_field, simulate
@@ -57,8 +58,10 @@ def serve(port=8027):
                     return self.send_json(dict(provenance=state['provenance'],field=state['field'],
                                                track_record=track_summary(state['track_record']),
                                                evaluation=state['evaluation'],models=state['models'],
-                                               coverage=state['coverage'],
+                                               coverage=state['coverage'], centre=centre_summary(),
                                                years=sorted(map(int,state['archive']),reverse=True)))
+                if parsed.path=='/api/centre':
+                    return self.send_json(season_centre(int(q.get('year', [''])[0])))
                 if parsed.path=='/api/track-record':
                     return self.send_json(state['track_record'])
                 if parsed.path=='/api/season':

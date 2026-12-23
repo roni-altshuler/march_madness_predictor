@@ -1,5 +1,9 @@
 # Data provenance and coverage
 
+The separate [Match centre](MATCH_CENTRE.md) uses additional dated schedules
+and box scores. Its competition coverage and First Four results are independent
+of the original bracket archive and model inputs described below.
+
 Retrieval date: 2026-10-03. This project distinguishes the tournament archive
 from the feature era. More old games are not a guarantee of better prediction.
 

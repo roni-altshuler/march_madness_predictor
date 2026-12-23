@@ -37,6 +37,11 @@ export async function request(path,options={}){
   const url=new URL(path,'https://parse-only.invalid'),q=url.searchParams;
   if(url.pathname==='/api/summary')return load('summary.json');
   if(url.pathname==='/api/track-record')return load('track_record.json');
+  if(url.pathname==='/api/centre'){
+    const year=q.get('year');
+    if(!/^\d{4}$/.test(year))throw Error('No schedule snapshot for this season.');
+    return load(`centre/${year}.json`);
+  }
   if(url.pathname==='/api/team'){
     const index=await load('teams/index.json'),id=q.get('profile');
     if(!Object.hasOwn(index.profiles,id))throw Error('No published tournament history for this exact profile ID.');

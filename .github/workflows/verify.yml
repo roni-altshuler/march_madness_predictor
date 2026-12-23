@@ -18,6 +18,7 @@ jobs:
       - run: python -m pip install -r requirements-dev.txt
       - run: python -m pytest -q
       - run: node --check web/app.js
+      - run: node --check web/centre.js
       - run: node --check web/bracket_home.js
       - run: node --check web/track_record.js
       - run: node --check web/theme.js

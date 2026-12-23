@@ -13,6 +13,24 @@ The official schedule lists Selection Sunday March 14, Opening Round March 16–
 and the Detroit Final Four April 3 and 5.
 [NCAA schedule](https://www.ncaa.com/news/basketball-men/article/2026-05-07/2027-march-madness-mens-ncaa-tournament-schedule-dates).
 
+## Match centre
+
+Explore men's Division I conference games, the NIT, NCAA tournament, First Four
+and other events. Use **Match centre** to switch seasons, filter games by team
+and date, compare team records, or inspect a game's pregame form and win
+probabilities. The 23 December 2026 snapshot covers 2019 and 2021–2027 by
+season end year. It includes 40,134 finals and 3,112 scheduled games. It is a
+dated snapshot with partial coverage. The 2027 NCAA field remains unknown.
+
+The new team-statistics experiment picked 255 of 377 winners in the 2021–2026
+main-bracket replay with actual opponents, compared with 269 for the primary
+seed model. Its Brier score was worse, 0.19931 versus 0.19358. The seed model
+remains primary. A separate seed bracket replay carried picks forward and
+matched 239 of 377 played winner slots. No prospective accuracy is claimed.
+
+See [coverage, sources, methods and reproduction](docs/MATCH_CENTRE.md).
+Scheduled estimates have a generation timestamp. Publication is unverified.
+
 ## Run locally
 
 Python 3.11+ is recommended. No Node packages, API key, Kaggle account or paid
@@ -54,7 +72,7 @@ The model view keeps diagnostics collapsed and restores its path on reload.
 
 Historical picks are **conditional main-bracket experiments**: the bundled field
 contains 64 main-bracket participants, including known preliminary survivors.
-First Four games and losers are not ingested, so this is not a selection-day
+First Four games and losers are outside the bracket model, so this is not a selection-day
 full-field forecast. Unsupported/cancelled years and warm-up models remain
 explicitly unavailable. The upcoming unknown field is never filled with guessed
 entrants. A local imported field can declare opening pairs: their model-picked
@@ -260,6 +278,9 @@ preliminary games, rather than full-field Selection Sunday forecasts.
 ```powershell
 python -m pytest -q
 node --check web/app.js
+node --check web/centre.js
+node --check web/bracket_home.js
+node --check web/track_record.js
 node --check web/theme.js
 node --check web/static_api.js
 node --check web/season_insights.js

@@ -1,0 +1,87 @@
+{
+  "retrieved_utc": "2026-12-23T00:48:48+00:00",
+  "publisher": "SportsDataverse hoopR-mbb-data authors / ESPN",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "seasons": {
+    "2019": {
+      "schedule": {
+        "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_schedules/mbb_schedule_2019.parquet",
+        "sha256": "c285df779882719857048b1478c15d21868f4fdbe7d7d75d2ecb4f4ab970fb71"
+      },
+      "box": {
+        "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_team_boxscores/team_box_2019.parquet",
+        "sha256": "252e12ad3cf7f35d9ad289753d31055991c0c4a0c78c8d6bb34c4a44b229847c"
+      }
+    },
+    "2021": {
+      "schedule": {
+        "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_schedules/mbb_schedule_2021.parquet",
+        "sha256": "26b26e9fd035a567ca66e65fadd8a3df9482e25e4a1c63ff40466e0d99c9cc76"
+      },
+      "box": {
+        "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_team_boxscores/team_box_2021.parquet",
+        "sha256": "8b13e9e6e841fc24cc3fc3c54a1aeec32090fcd5b4cb1d2b04415a038bb3c032"
+      }
+    },
+    "2022": {
+      "schedule": {
+        "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_schedules/mbb_schedule_2022.parquet",
+        "sha256": "75a702d5c8db85bfd7ad30bc046a801742b88ac3f7a900d7e05450a6a4c10276"
+      },
+      "box": {
+        "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_team_boxscores/team_box_2022.parquet",
+        "sha256": "71825e47319d18d4ce6ae50e4570acee6fb0ae0593c727c27d166f05a8b90fd8"
+      }
+    },
+    "2023": {
+      "schedule": {
+        "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_schedules/mbb_schedule_2023.parquet",
+        "sha256": "1a75500bd669a2e0f01b39623a1aa28d8d4cc1b8658f8adbabfc5319c73c496c"
+      },
+      "box": {
+        "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_team_boxscores/team_box_2023.parquet",
+        "sha256": "408314fd6860d16a0fa53548525272b474d683a1fcb38bf230893d38fbeeb517"
+      }
+    },
+    "2024": {
+      "schedule": {
+        "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_schedules/mbb_schedule_2024.parquet",
+        "sha256": "27889ecf392a9a6281e7898dc39d51a2f4a4576f689533dda0d67c4d57d52602"
+      },
+      "box": {
+        "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_team_boxscores/team_box_2024.parquet",
+        "sha256": "1bcd0510d61d63d64971dc3bc44d582ac7ebc6d45142ebaa99cb62d4b2f7ec01"
+      }
+    },
+    "2025": {
+      "schedule": {
+        "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_schedules/mbb_schedule_2025.parquet",
+        "sha256": "e01bf54b51c8d71b00cd8144e9a022ed170af2c2e57787b1cef672340891c45b"
+      },
+      "box": {
+        "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_team_boxscores/team_box_2025.parquet",
+        "sha256": "efd3ed1a32c108fba5f90fcf6dd5a9725f179fce1ee8d8b173f1b98f04f8b891"
+      }
+    },
+    "2026": {
+      "schedule": {
+        "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_schedules/mbb_schedule_2026.parquet",
+        "sha256": "480896940f9502e537513386efa1ece6ed9cac0bcd8bd30f3493aa6254912aec"
+      },
+      "box": {
+        "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_team_boxscores/team_box_2026.parquet",
+        "sha256": "9cc4a0b24281f81187d59d924280b14cd0b8e0eb7db47f272889b5b8204ed712"
+      }
+    },
+    "2027": {
+      "schedule": {
+        "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_schedules/mbb_schedule_2027.parquet",
+        "sha256": "5eb40e5b85b28184098fda4d2a9f0f16b040bb12a2af8ddd465dc38f73d80f99"
+      },
+      "box": {
+        "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_team_boxscores/team_box_2027.parquet",
+        "sha256": "58cf7e84a5c03e51dce15f3cbfbb9d71b027e5ddfaf1f612012f23685ec6fbcc"
+      }
+    }
+  }
+}

@@ -124,3 +124,11 @@ def test_static_first_four_recommended_dependencies(public):
     actual=browser_simulation(field,table)['recommended']
     assert actual['opening']==expected['opening'] and actual['rounds']==expected['rounds']
     assert actual['champion']==expected['champion']
+
+
+def test_static_match_centre_parity_and_coverage(public):
+    from madness.centre import centre_summary, season_centre
+    assert read(public/'data/summary.json')['centre'] == centre_summary()
+    for year in (2026, 2027):
+        assert read(public/f'data/centre/{year}.json') == season_centre(year)
+    assert not (public/'data/centre/2020.json').exists()

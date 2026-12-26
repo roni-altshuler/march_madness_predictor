@@ -2,7 +2,7 @@
 import {archiveHref,teamHref} from './team_profiles.js';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pct=value=>value==null?'—':`${(100*value).toFixed(1)}%`;
-const models=[['seed','Seed baseline','Primary','Seeds only.'],['seed_curve','Seed curve','Challenger','Adds a log-seed ratio.'],['form','Pre-March form','Challenger','Adds Elo, win rate and mean margin frozen March 1, 00:00 UTC.']];
+const models=[['seed','Seed baseline','Primary','Seeds only.'],['seed_curve','Seed curve','Challenger','Adds a log-seed ratio.'],['form','Pre-March form','Challenger','Adds Elo, win rate and mean margin for games tipping before March 1, 00:00 UTC.']];
 
 export function unavailableReason(season,game,kind){
   if(game.status==='no_contest')return 'No contest: no played-game comparison or evaluation.';
@@ -44,7 +44,7 @@ export function mountMatchupComparison(container,{summary,request,initialYear,in
     if(!ownsLocation())return;
     const url=new URL(location.href),query=new URLSearchParams(url.hash.split('?')[1]);
     query.set('compare_year',year);
-    if(id)query.set('compare_game',id);else query.delete('compare_game');
+    if(id!=null)query.set('compare_game',id);else query.delete('compare_game');
     if(side)query.set('compare_side','b');else query.delete('compare_side');
     url.hash=`matchup?${query}`;history.replaceState(null,'',url);ownedHash=url.hash;
   }
@@ -70,7 +70,17 @@ export function mountMatchupComparison(container,{summary,request,initialYear,in
   }
   async function loadGame(id,side=false){
     if(!ownsLocation())return;
-    const version=++revision;game=season.games.find(record=>record.id===id)||season.games[0];swapped=side;
+    const version=++revision;
+    game=id==null?season.games[0]:season.games.find(record=>record.id===id);
+    if(!game){
+      gameSelect.prepend(new Option('Choose a recorded matchup','',true,true));
+      gameSelect.options[0].disabled=true;
+      status.textContent=`Game unavailable for the ${season.season} NCAA main bracket.`;
+      content.removeAttribute('aria-busy');
+      content.innerHTML='<p>Select a matchup above or check other competitions in Match centre.</p>';
+      return;
+    }
+    swapped=side;
     gameSelect.value=game.id;updateUrl(season.season,game.id,swapped);
     loading('Retrieving saved probabilities for this recorded matchup.');status.textContent=`Loading ${season.season} comparison…`;
     try{
@@ -96,6 +106,7 @@ export function mountMatchupComparison(container,{summary,request,initialYear,in
     try{
       const loaded=await request(`/api/season?year=${year}`);
       if(!current(version))return;
+      if(loaded.season!==year)throw Error('Mismatched comparison season.');
       if(!loaded.games.length)throw Error('No recorded matchups are bundled for this tournament.');
       season=loaded;const names=new Map(season.teams.map(t=>[t.id,t.name]));
       gameSelect.innerHTML=season.games.map(record=>`<option value="${esc(record.id)}">${esc(record.round_name)} · ${esc(names.get(record.a))} vs ${esc(names.get(record.b))}${record.status==='no_contest'?' · no contest':''}</option>`).join('');

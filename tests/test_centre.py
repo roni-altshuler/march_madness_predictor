@@ -2,14 +2,17 @@
 from datetime import timedelta
 from hashlib import sha256
 import math
+from shutil import copyfile
 
 import pytest
 
+from madness import centre
 from madness.centre import (REPORT, attach_issue, build_report, centre_summary, games_for,
-                            replay, season_centre, vector)
+                            issue_candidates, replay, season_centre, vector)
 from madness.centre_data import CENTRE, box_stats, compact_rows
-from madness.data import ROOT, read
+from madness.data import ROOT, dump, read
 from madness.issue import model_hash, pending
+from madness.server import prepare_centre_reader
 from madness.track_record import timestamp
 
 
@@ -63,6 +66,16 @@ def test_prior_results_only_even_if_sorted_backwards_or_tournament_labels_change
                 assert stats['boxes'] == sum(bool(r['possessions']) for r in past)
 
 
+def test_ncaa_and_nit_are_exact_provider_events_in_each_snapshot():
+    for year in centre_summary()['years']:
+        rows = games_for(year)
+        for code, name in [('21', 'NIT'), ('22', 'NCAA tournament')]:
+            ids = {row['id'] for row in rows if row['event'] == code}
+            assert {row['id'] for row in rows if centre.event_label(row) == name} == ids
+            if year == 2027:
+                assert not ids
+
+
 def test_first_four_separate_and_seed_probabilities_oriented_by_id():
     data = season_centre(2026)
     seed = {r['game_id']: r['p'] for r in read(ROOT / 'artifacts/predictions.json')['seed']}
@@ -107,6 +120,89 @@ def test_upcoming_is_a_dated_snapshot_and_does_not_create_tournament_entrants():
     assert scheduled[0]['id'] not in pending(data, timestamp(scheduled[0]['utc']))
     with pytest.raises(ValueError):
         pending(data, timestamp(data['as_of']) - timedelta(seconds=1))
+
+
+@pytest.fixture
+def isolated_issues(tmp_path, monkeypatch):
+    """Keep the original issue immutable and isolate the public season cache."""
+    for name in ('2026.csv', '2027.csv', 'sources.json'):
+        copyfile(CENTRE / name, tmp_path / name)
+    source = CENTRE / 'issues' / f"2027-{model_hash(read(REPORT)['seasons']['2027'])}.json"
+    monkeypatch.setattr(centre, 'CENTRE', tmp_path)
+    season_centre.cache_clear()
+    yield tmp_path / 'issues' / source.name, read(source)
+    season_centre.cache_clear()
+
+
+def test_missing_issue_withholds_odds_but_preserves_offline_generation(isolated_issues, monkeypatch):
+    path, ledger = isolated_issues
+    candidates = issue_candidates(2027)
+    assert pending(candidates, timestamp(ledger['issued_at'])).keys() == ledger['games'].keys()
+    for row in candidates['games']:
+        assert row['p'] == pytest.approx(ledger['games'][row['id']][3], abs=1e-12)
+    calls = []
+    original = centre.estimate
+
+    def track(weights, x):
+        calls.append(1)
+        return original(weights, x)
+
+    monkeypatch.setattr(centre, 'estimate', track)
+    data = season_centre(2027)
+    assert not path.exists()
+    assert len(calls) == data['model']['finals']
+    assert data['model']['projections'] == 0
+    assert any(g['home_score'] is not None and g['p'] is not None for g in data['games'])
+    scheduled = [g for g in data['games'] if g['home_score'] is None]
+    assert len(scheduled) == 3112
+    assert all(g['p'] is None and 'issued_at' not in g and 'impact' not in g for g in scheduled)
+
+
+def test_partial_issue_uses_exact_saved_values_even_after_cache_eviction(isolated_issues, monkeypatch):
+    path, ledger = isolated_issues
+    missing = next(iter(ledger['games']))
+    del ledger['games'][missing]
+    dump(path, ledger)
+    original = centre.estimate
+
+    def different_rounding(weights, x):
+        value = original(weights, x)
+        return math.nextafter(value, 0) if value is not None else None
+
+    monkeypatch.setattr(centre, 'estimate', different_rounding)
+    lookup = prepare_centre_reader()
+    season_centre.cache_clear()
+    monkeypatch.setattr(centre, 'estimate', lambda *_: pytest.fail('Request triggered estimation'))
+    data = lookup(2027)
+    assert data['model']['projections'] == 3111
+    scheduled = {g['id']: g for g in data['games'] if g['home_score'] is None}
+    assert scheduled[missing]['p'] is None
+    assert 'issued_at' not in scheduled[missing] and 'impact' not in scheduled[missing]
+    for key, entry in ledger['games'].items():
+        assert scheduled[key]['p'] == entry[3]
+        assert scheduled[key]['issued_at'] == ledger['issued_at']
+
+
+def test_invalid_issue_blocks_season_preparation(isolated_issues):
+    path, ledger = isolated_issues
+    next(iter(ledger['games'].values()))[3] = None
+    dump(path, ledger)
+    lookup = prepare_centre_reader()
+    assert lookup(2026)['model']['finals'] == 5752
+    with pytest.raises(ValueError, match='does not match'):
+        lookup(2027)
+    with pytest.raises(ValueError, match='does not match'):
+        season_centre(2027)
+
+
+def test_duplicate_issue_id_cannot_silently_replace_an_estimate(isolated_issues):
+    path, ledger = isolated_issues
+    dump(path, ledger)
+    key = next(iter(ledger['games']))
+    raw = path.read_text(encoding='utf-8')
+    path.write_text(raw.replace(f'"{key}":', f'"{key}": null, "{key}":', 1), encoding='utf-8')
+    with pytest.raises(ValueError, match='Duplicate field or game ID'):
+        season_centre(2027)
 
 
 @pytest.mark.parametrize('tamper', ['date', 'team', 'score', 'prediction', 'published', 'unknown'])

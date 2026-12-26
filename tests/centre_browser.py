@@ -3,10 +3,216 @@ from playwright.sync_api import expect
 from bracket_drilldown_browser import wait_pending
 
 
+def assert_missing_issue(browser, base, static):
+    page = browser.new_page(viewport=dict(width=390, height=844))
+    endpoint = '**/data/centre/2027.json' if static else '**/api/centre?year=2027'
+
+    def withhold_issue(route):
+        response = route.fetch()
+        data = response.json()
+        # One missing estimate and one stale response containing an unissued number.
+        for g in data['games']:
+            if g['id'] in ('401909511', '401920574'):
+                del g['issued_at']
+                if g['id'] == '401909511':
+                    g['p'] = None
+                    del g['impact']
+        route.fulfill(response=response, json=data)
+
+    page.route(endpoint, withhold_issue)
+    page.goto(base)
+    page.get_by_role('link', name='Match centre', exact=True).click()
+    page.select_option('#mc-status', 'scheduled')
+    page.select_option('#mc-day', '2026-12-23')
+    for game in ('401909511', '401920574'):
+        button = page.locator(f'[data-match="{game}"]')
+        expect(button.locator('b')).to_have_text(['—', '—'])
+        button.focus()
+        page.keyboard.press('Enter')
+        card = page.locator('#mc-detail')
+        expect(card).to_be_focused()
+        expect(card).to_contain_text('No saved pre-tip estimate')
+        expect(card.locator('.mc-odds b')).to_have_text(['—', '—'])
+        expect(card.locator('.mc-explain, .mc-bar, time')).to_have_count(0)
+        page.locator('#mc-back').click()
+        expect(button).to_be_focused()
+    page.locator('[data-tab="audit"]').click()
+    expect(page.locator('.mc-audit')).to_contain_text('3110 saved scheduled estimates')
+    page.close()
+
+
+def assert_competition_navigation(browser, base, width):
+    page = browser.new_page(viewport=dict(width=width, height=844), reduced_motion='reduce')
+    errors: list[str] = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+
+    def visit(fragment):
+        page.goto(base + '/#' + fragment)
+
+    def enter(locator):
+        locator.focus()
+        page.keyboard.press('Enter')
+
+    def unavailable(fragment, text):
+        visit(fragment)
+        expect(page.locator('main h1')).to_contain_text(text)
+        expect(page.locator('[data-game], [data-match], .forecast-card, #record-accuracy')).to_have_count(0)
+        assert page.url.endswith('#' + fragment), page.url
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+
+    for year in ('2020', '2027', '1940', '02026', 'bogus', ''):
+        for view in ('actual', 'sample'):
+            unavailable(f'archive?year={year}&view={view}', 'Historical bracket unavailable')
+    unavailable('evidence?year=2027', 'Season evidence unavailable')
+    unavailable('record?season=2027', 'Track record unavailable')
+    unavailable('home?year=2027', 'Home bracket unavailable')
+    unavailable('record?year=2027', 'Ambiguous selection')
+    unavailable('team?profile=espn%3A150&from=2027', 'Team history unavailable')
+    unavailable('archive?year=2026&view=recommend&game=401858363', 'Game unavailable')
+    unavailable('matchup?compare_year=2027', 'Matchup comparison unavailable')
+    unavailable('archive?year=2026&game=401858363', 'Game unavailable')
+    unavailable('centre?year=2026&year=2027&event=NIT', 'Ambiguous selection')
+    visit('matchup?compare_year=2026&compare_game=401858363')
+    expect(page.locator('#compare-status')).to_contain_text('Game unavailable')
+    expect(page.locator('#compare-game')).to_have_value('')
+    expect(page.locator('#compare-swap')).to_be_disabled()
+    expect(page.locator('.forecast-card')).to_have_count(0)
+    page.select_option('#compare-game', '2026-r6-0')
+    expect(page.locator('#compare-status')).to_have_text('2026 saved matchup comparison loaded.')
+
+    unavailable('archive?year=2026&event=NIT', 'Competition unavailable')
+    enter(page.locator('main a.button'))
+    event = page.locator('#mc-event')
+    season = page.locator('#mc-year')
+    first = page.locator('[data-match]').first
+    expect(event).to_have_value('NIT')
+    expect(page.locator('.mc-pagination')).to_contain_text('of 31')
+    expect(first).to_have_attribute('data-match', '401858363')
+    enter(first)
+    detail = page.locator('#mc-detail')
+    expect(detail).to_be_focused()
+    expect(detail).to_contain_text('Auburn')
+    expect(detail).to_contain_text('Tulsa')
+    expect(detail.get_by_role('group', name='Last five, oldest first')).to_have_count(2)
+    expect(detail.locator('a[href^="#record"], a[href^="#matchup"]')).to_have_count(0)
+    enter(detail.get_by_role('link', name='View 2026 NIT records →'))
+    expect(page.locator('.mc-table h2')).to_be_focused()
+    expect(page.locator('.mc-table h2')).to_contain_text('2026 · NIT')
+    expect(page.locator('.mc-table tbody tr')).to_have_count(32)
+    assert sum(int(t) for t in page.locator('.mc-table tbody td:nth-child(2)').all_text_contents()) == 31
+    page.go_back()
+    expect(detail).to_be_focused()
+    page.go_forward()
+    expect(page.locator('.mc-table h2')).to_be_focused()
+    enter(page.locator('[data-tab="audit"]'))
+    expect(page.locator('.mc-audit')).to_contain_text('No separate NIT evaluation')
+    expect(page.locator('.mc-audit')).not_to_contain_text('269 / 377')
+    expect(page.locator('.mc-audit > a')).to_have_css('text-decoration-line', 'underline')
+
+    season.focus()
+    page.keyboard.press('ArrowDown')
+    expect(first).to_have_attribute('data-match', '401751980')
+    expect(event).to_have_value('NIT')
+    expect(season).to_be_focused()
+    page.keyboard.press('Home')
+    expect(page.locator('.mc-empty')).to_contain_text('2027 · NIT')
+    expect(page.locator('[data-match], #mc-day, #mc-team, #mc-status')).to_have_count(0)
+    page.reload()
+    expect(event).to_have_value('NIT')
+    expect(page.locator('.mc-empty')).to_contain_text('No games')
+    enter(page.locator('#mc-recover'))
+    expect(event).to_have_value('')
+    expect(event).to_be_focused()
+    page.go_back()
+    expect(page.locator('.mc-empty')).to_contain_text('2027 · NIT')
+    page.go_back()
+    expect(first).to_have_attribute('data-match', '401751980')
+    page.go_forward()
+    expect(page.locator('.mc-empty')).to_contain_text('2027 · NIT')
+    page.select_option('#mc-year', '2026')
+    expect(first).to_have_attribute('data-match', '401858363')
+    page.select_option('#mc-event', 'NCAA tournament')
+    expect(page.locator('.mc-pagination')).to_contain_text('of 67')
+    page.go_back()
+    expect(first).to_have_attribute('data-match', '401858363')
+    page.go_forward()
+    expect(first).to_have_attribute('data-match', '401856600')
+
+    for competition, game in [('NIT', '401751980'), ('NIT', '401856600'),
+                              ('NCAA+tournament', '401858363')]:
+        fragment = f'centre?year=2026&event={competition}&game={game}&inspect=1'
+        visit(fragment)
+        expect(page.locator('.mc-empty')).to_contain_text('Game unavailable')
+        expect(page.locator('[data-match], #mc-detail')).to_have_count(0)
+        assert page.url.endswith(fragment)
+    visit('centre?year=2027&event=NCAA+tournament')
+    expect(page.locator('.mc-empty')).to_contain_text('field is unknown')
+    expect(page.locator('[data-match]')).to_have_count(0)
+    enter(page.locator('.mc-snapshot a'))
+    expect(page.locator('main')).to_contain_text('FIELD NOT ANNOUNCED')
+    visit('archive?year=2025')
+    expect(page.locator('[data-game]').first).to_be_visible()
+    page.select_option('#archive-year', '2026')
+    expect(page.locator('[data-game]').first).to_have_attribute('data-game', '2026-r1-0')
+    page.go_back()
+    expect(page.locator('#archive-year')).to_have_value('2025')
+    page.go_forward()
+    expect(page.locator('#archive-year')).to_have_value('2026')
+    assert not errors, errors
+    page.close()
+
+
+def assert_archive_forward_race(browser, base, static):
+    """Resolve real 2025 data after Forward updates the URL but before hashchange."""
+    page = browser.new_page(viewport=dict(width=390, height=844), reduced_motion='reduce')
+    page.goto(base)
+    expect(page.locator('.home-context')).to_be_visible()
+    page.evaluate("""() => {
+        const fetchOriginal = window.fetch;
+        window.heldSeasons = [];
+        window.fetch = async (...args) => {
+            const response = await fetchOriginal(...args);
+            if (response.url.endsWith('/api/season?year=2025') || response.url.endsWith('/seasons/2025.json')) {
+                const read = response.json.bind(response);
+                response.json = async () => {
+                    const data = await read();
+                    return new Promise(resolve => heldSeasons.push(() => resolve(data)));
+                };
+            }
+            return response;
+        };
+        addEventListener('popstate', () => {
+            if (location.hash.startsWith('#archive?year=2026')) {
+                window.fetch = fetchOriginal;
+                for (const release of heldSeasons.splice(0)) release();
+            }
+        });
+    }""")
+    page.goto(base + '/#archive?year=2025')
+    page.wait_for_function('heldSeasons.length === 1')
+    page.select_option('#archive-year', '2026')
+    first = page.locator('[data-game]').first
+    expect(first).to_have_attribute('data-game', '2026-r1-0')
+    target = page.url
+    page.go_back()
+    expect(page.locator('#archive-year')).to_have_value('2025')
+    if not static:  # The static reader reuses the first pending request.
+        page.wait_for_function('heldSeasons.length === 2')
+    page.go_forward()
+    page.wait_for_function('heldSeasons.length === 0')
+    expect(first).to_have_attribute('data-game', '2026-r1-0')
+    expect(page.locator('#archive-year')).to_have_value('2026')
+    expect(page).to_have_url(target)
+    page.close()
+
+
 def assert_match_centre(browser, shots, base, static):
     mode = 'static' if static else 'api'
+    assert_missing_issue(browser, base, static)
+    assert_archive_forward_race(browser, base, static)
     endpoint = '**/data/centre/2026.json' if static else '**/api/centre?year=2026'
     for width in [390, 1440]:
+        assert_competition_navigation(browser, base, width)
         page = browser.new_page(viewport=dict(width=width, height=844 if width == 390 else 1000),
                                 reduced_motion='reduce')
         errors = []

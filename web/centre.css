@@ -65,6 +65,7 @@
 .mc-table td,.mc-table th{white-space:normal;text-align:right}
 .mc-table td:first-child,.mc-table th:first-child{text-align:left}
 .mc-audit{font-size:14px;max-width:830px}
+.mc-audit>a{text-decoration:underline}
 .mc-audit-line{display:grid;grid-template-columns:1fr auto 75px;gap:16px;align-items:center;border-top:1px solid var(--line);padding:12px 0}
 .mc-audit-line strong{font-size:20px;color:var(--blue);text-align:right}
 @media(max-width:1000px){
@@ -93,3 +94,6 @@
 .mc-list-note{margin:0;padding:7px 16px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line)}
 .mc-layout,.mc-layout button,.mc-head,.mc-filters,.mc-tabs,.mc-snapshot,.mc-audit,.mc-table{font-family:system-ui,sans-serif}
 @media(max-width:365px){.mc-head h1{font-size:23px}.mc-head{gap:5px}.mc-head label{font-size:11px}.mc-tabs button{font-size:12px}}
+
+.mc-empty{margin-top:18px}
+.mc-empty button{white-space:normal;text-align:left}

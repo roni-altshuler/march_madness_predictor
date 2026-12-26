@@ -15,14 +15,16 @@ Hyperparameters were fixed for this first version; no holdout search is performe
 
 Within-season Elo starts every team at 1500. K=20; a nonneutral home team gets
 60 rating points for its expected-score calculation. Ratings update after each
-completed, non-tied game in timestamp/ID order. No postseason or March results
-are used in the form feature snapshot: the cutoff is March 1, 00:00 UTC each
-season. At least ten completed games are required per team. The schedules may
+completed, non-tied game in timestamp/ID order. The retrospective form snapshot
+selects games with tip times before March 1, 00:00 UTC each season. A game can
+finish after the cutoff. The source does not establish when final scores or
+corrections became available. At least ten completed games are required per
+team. The schedules may
 include opponents outside Division I; their ratings also start at 1500. This is
 a simple schedule rating, not an adjusted-efficiency or official ranking model.
 
-Seeds come from tournament selection. Form comes from the earlier March 1
-horizon. Neither model predicts qualification or seed assignment. Historical
+Seeds come from tournament selection. Neither model predicts qualification
+or seed assignment. Historical
 64-team fields exclude preliminary-round losers; this conditions bracket
 experiments on participants known after preliminary games. Later-round game
 evaluations condition on actual matchup identities, whereas bracket advancement

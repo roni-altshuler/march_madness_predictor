@@ -22,6 +22,8 @@ def assert_track_record(browser, shots, base, static):
         context,page,errors=fresh();page.goto(base)
         expect(page.locator('.home-path .game')).to_have_count(15)
         strip=page.locator('.record-strip');expect(strip).to_contain_text('71.4%');expect(strip).to_contain_text('269 / 377')
+        expect(strip).to_contain_text('269 / 377 actual matchups')
+        expect(strip).to_contain_text('239 / 377 winner slots')
         expect(strip).to_contain_text('Historical backtest');expect(strip).to_contain_text('Not yet scored')
         game=page.locator('.home-path .game:visible').first.bounding_box();assert game['y']+game['height']<=height,game
         strip.focus();page.keyboard.press('Enter')

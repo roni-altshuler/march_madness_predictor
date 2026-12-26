@@ -43,8 +43,9 @@ Release: https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/es
 Pattern: `mbb_schedule_YEAR.parquet`.
 
 Twenty schedules are ingested: 2006–2026 excluding 2020. They total 116,124
-schedule rows, with 102,645 completed, non-tied games before each year's March 1
-00:00 UTC cutoff. All 64 main-bracket participants in each ingested season have
+schedule rows, with 102,645 completed, non-tied games tipping before each year's
+March 1 00:00 UTC cutoff. Score availability at that instant is unverified.
+All 64 main-bracket participants in each ingested season have
 at least ten earlier completed games and an unambiguous reviewed identity map.
 This does **not** establish complete coverage of all NCAA regular-season games.
 The measured per-season counts, source URLs and file SHA-256 hashes are in

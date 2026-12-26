@@ -66,6 +66,9 @@ rule, fixed holdout and training/calibration checks are unchanged; no earliest o
 latest forecast is selected. The published view remains unscored with no eligible
 publication ledger, even when historical results exist for the selected season.
 
-The [Match centre](MATCH_CENTRE.md) adds a separate retrospective replay of
-the filled seed bracket. It never counts as a published bracket record or
-changes the actual-opponent seed totals above.
+The homepage pairs the 269 / 377 actual-matchup record with the separate
+[Match centre](MATCH_CENTRE.md) bracket replay. Carrying the picks forward
+reproduced 239 / 377 played winner slots. Both are historical NCAA
+main-bracket measures. NIT results are excluded. Neither establishes a
+published pre-tip record. A link such as `#record?season=2027` shows that
+the requested season is unavailable and offers all covered years explicitly.

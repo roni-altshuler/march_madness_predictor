@@ -59,7 +59,7 @@ def assert_team_scouting(page, shots, base, static):
         expect(page.locator('[data-scout-total="difference"]')).to_have_text('+1.47')
         expect(dossier.locator('[data-scout-metric="elo"]')).to_contain_text('1,694.9')
         expect(dossier.locator('[data-scout-metric="elo"]')).to_contain_text('Field percentile 96.1')
-        expect(dossier).to_contain_text('29 completed games · frozen 2026-03-01, 00:00 UTC')
+        expect(dossier).to_contain_text('29 completed games · tips before 2026-03-01, 00:00 UTC')
         assert params()['from_game']==['2026-r1-0']
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         page.locator('#scout-window').focus();page.keyboard.press('Home');page.keyboard.press('Enter')

@@ -3,9 +3,10 @@ const percent=value=>value==null?'Not yet scored':`${value.toFixed(1)}%`;
 const fraction=value=>`${value.correct} / ${value.settled}`;
 const date=value=>value.slice(0,10);
 
-export function recordStrip(record){
+export function recordStrip(record,ncaa){
   if(!record)return '';
-  return `<a class="record-strip" href="#record"><span><strong>${percent(record.historical.accuracy_pct)}</strong> <span>${fraction(record.historical)} correct</span></span><span>Historical backtest · ${record.holdout.join('–')}<small>Published forecasts: ${percent(record.prospective.accuracy_pct)} · Track record →</small></span></a>`;
+  const bracket=ncaa?.bracket_correct!=null?`<small>Bracket replay · ${ncaa.bracket_correct} / ${ncaa.seed.n} winner slots</small>`:'';
+  return `<a class="record-strip" href="#record"><span><strong>${percent(record.historical.accuracy_pct)}</strong> <span>${fraction(record.historical)} actual matchups</span></span><span>Historical backtest · ${record.holdout.join('–')}${bracket}<small>Published forecasts · ${percent(record.prospective.accuracy_pct)} · Track record →</small></span></a>`;
 }
 
 function chart(points){
@@ -17,7 +18,7 @@ function chart(points){
 }
 
 export async function mountTrackRecord(container,{request,params,isCurrent}){
-  let report,view=params.get('view')==='prospective'?'prospective':'historical',season=params.get('season')||'all';
+  let report,view=params.get('view')==='prospective'?'prospective':'historical',season=params.get('season')??'all';
   let point=Number(params.get('point')),page=Math.max(0,Number(params.get('page'))||0),all=false,ownedHash=location.hash;
   const current=()=>isCurrent()&&container.isConnected&&location.hash===ownedHash;
   const data=()=>season==='all'?report[view]:{...report[view].seasons[season],records:report[view].records.filter(row=>String(row.season)===season)};
@@ -79,8 +80,16 @@ export async function mountTrackRecord(container,{request,params,isCurrent}){
     container.innerHTML='<div class="loading" role="status">Loading saved track record…</div>';
     try{
       const loaded=await request('/api/track-record');if(!current())return;report=loaded;
-      if(season!=='all'&&!Object.hasOwn(report[view].seasons,season))season='all';
+      if(season!=='all'&&!Object.hasOwn(report[view].seasons,season)){
+        const label=/^\d{4}$/.test(season)?season:'Invalid year';
+        container.innerHTML=`<section class="panel"><h1>Track record unavailable</h1>
+          <p>${label} · No ${view==='historical'?'historical backtest':'published forecast record'} is bundled for this NCAA tournament.</p>
+          <a class="button" href="#record?view=${view}&season=all">Browse all available seasons →</a></section>`;
+        container.focus();
+        return;
+      }
       draw(retryFocused?'[data-record-view="historical"]':null);
+      if(!retryFocused&&document.activeElement===document.body)container.focus();
     }catch(error){if(current()){container.innerHTML=`<section class="panel"><h1>Track record unavailable</h1><p role="alert">${esc(error.message)}</p><button id="record-retry">Retry track record</button> <a href="#home">Back to brackets</a></section>`;container.querySelector('#record-retry').onclick=load;if(retryFocused)container.querySelector('#record-retry').focus({preventScroll:true});}}
   };
   await load();

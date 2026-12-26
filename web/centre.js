@@ -2,9 +2,15 @@
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pct=p=>p==null?'—':(100*p).toFixed(1)+'%';
 const signed=n=>n==null?'—':(n>0?'+':'')+n.toFixed(1);
+function markUnavailable(select,value,label=value){
+  const unavailable=new Option(label,value,true,true);
+  unavailable.disabled=true;
+  select.prepend(unavailable);
+}
 const option=(value,label)=>`<option value="${esc(value)}">${esc(label)}</option>`;
 const utc=stamp=>stamp.slice(0,10);
 const final=g=>g.home_score!=null;
+const teamProbability=g=>(final(g)||g.issued_at)?g.p:null;
 const pending=g=>!final(g)&&Date.parse(g.utc)>Date.now();
 const pageSize=20;
 const dates=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
@@ -13,7 +19,7 @@ const name=(data,g,side)=>esc(data.teams[g[side]]);
 const form=s=>s.form?Array.from(s.form,v=>`<span class="mc-form" data-result="${v}">${v}</span>`).join(''):'—';
 
 function matchCard(data,g,active){
-  const p=g.seed_p??g.p;
+  const p=teamProbability(g);
   return `<li><button type="button" data-match="${g.id}" aria-pressed="${active}" aria-controls="mc-detail">
     <span class="mc-event">${esc(g.competition==='NCAA tournament'?g.headline.split(' - ').at(-1)||g.competition:g.competition)}</span>
     <span class="mc-pair"><span class="mc-time">${dateLabel(g)}<small>${final(g)?'Final':pending(g)?g.utc.slice(11,16):'No result'}</small></span>
@@ -26,23 +32,31 @@ function odds(label,p){
     ${p==null?'':`<div class="mc-bar" aria-hidden="true"><i style="width:${100*p}%"></i></div>`}</div>`;
 }
 
+function forecastNote(g,trained){
+  if(teamProbability(g)==null){
+    if(!final(g))return 'No saved pre-tip estimate is available for this game.';
+    return trained?'Each team needs five earlier box scores and complete inputs.':'First training season. No earlier model available.';
+  }
+  return `Trained through ${trained}. ${final(g)?'Retrospective estimate for the actual matchup.':'Scheduled in this snapshot. Results and changes after the snapshot are unavailable.'}`;
+}
+
 function detail(data,g){
   const [a,b]=g.stats;
+  const p=teamProbability(g);
   const row=(label,show)=>`<div class="mc-stat"><b>${show(a)}</b><span>${label}</span><b>${show(b)}</b></div>`;
   const side=(key,s,i)=>`<div class="mc-side"><small>${g.seeds?'Seed '+g.seeds[i]:g.neutral?'Neutral site':i?'Away':'Home'}</small>
-    <strong>${name(data,g,key)}</strong><div aria-label="Last five, oldest first">${form(s)}</div></div>`;
+    <strong>${name(data,g,key)}</strong><div role="group" aria-label="Last five, oldest first">${form(s)}</div></div>`;
   const trained=data.model.train_years.at(-1);
-  const weights=(g.impact??[]).map((value,i)=>({value,label:data.features[i]})).filter(x=>x.value!==0)
+  const weights=(p==null?[]:g.impact??[]).map((value,i)=>({value,label:data.features[i]})).filter(x=>x.value!==0)
     .sort((a,b)=>Math.abs(b.value)-Math.abs(a.value));
   return `<div class="mc-detail-top"><span class="eyebrow">${esc(g.competition)}</span><button id="mc-back" type="button">Game list ↑</button></div>
     <p class="mc-date">${esc(g.utc.replace('T',' ').replace('Z',' UTC'))}${g.neutral?' · Neutral site':''}</p>
     ${g.headline&&g.headline!==g.competition?`<p class="mc-caption">${esc(g.headline)}</p>`:''}
     <div class="mc-duel">${side('home',a,0)}<div class="mc-final"><strong>${final(g)?g.home_score+' – '+g.away_score:'vs'}</strong><small>${final(g)?'Final':pending(g)?'Scheduled':'No result'}</small></div>${side('away',b,1)}</div>
     <h3>${final(g)?'Pregame replay':'Win probability'}</h3>
-    ${g.seed_p==null?'':odds('Seed baseline · primary',g.seed_p)}
-    ${odds('Team stats · experiment',g.p)}
-    <p class="mc-caption">${g.p==null?trained?'Each team needs five earlier box scores and complete inputs.':'First training season. No earlier model available.':
-     `Trained through ${trained}. ${final(g)?'Retrospective estimate for the actual matchup.':'Scheduled in this snapshot. Results and changes after the snapshot are unavailable.'}`}</p>
+    ${!final(g)||g.seed_p==null?'':odds('Seed baseline · primary',g.seed_p)}
+    ${odds('Team stats · experiment',p)}
+    <p class="mc-caption">${forecastNote(g,trained)}</p>
     ${g.issued_at?`<p class="mc-caption">Estimate generated <time datetime="${esc(g.issued_at)}">${esc(g.issued_at.slice(0,16).replace('T',' '))} UTC</time>. Publication unverified.</p>`:''}
     ${g.archive?`<a class="mc-link" href="#matchup?compare_year=${data.season}&compare_game=${encodeURIComponent(g.archive)}">Compare tournament models →</a>`:''}
     ${weights.length?`<details class="mc-explain"><summary>Why these probabilities?</summary>
@@ -58,7 +72,8 @@ function detail(data,g){
     ${row('Rebound share',s=>pct(s.boards))}${row('Three-point shooting',s=>pct(s.three))}
     ${row('Box scores',s=>s.boxes+' / '+s.games)}</div>
     <p class="mc-caption">Per 100 estimated possessions. Opponent net is the average efficiency margin of previous opponents. Records use covered games only.</p>
-    <a class="mc-link" href="#record?season=${data.model.ncaa?data.season:'all'}">Tournament track record →</a>`;
+    ${g.competition==='NIT'?`<a class="mc-link" href="#centre?year=${data.season}&event=NIT&tab=table">View ${data.season} NIT records →</a>`:
+      `<a class="mc-link" href="#record?season=${data.model.ncaa?data.season:'all'}">NCAA tournament track record · ${data.model.ncaa?data.season:'all holdout years'} →</a>`}`;
 }
 
 function standings(data,games){
@@ -79,6 +94,7 @@ function standings(data,games){
 
 function audit(data,summary){
   const r=summary.centre.ncaa, season=data.model.ncaa, replay=data.model.replay;
+  const saved=data.games.filter(g=>!final(g)&&teamProbability(g)!=null).length;
   const result=(label,n,d)=>`<div class="mc-audit-line"><span>${label}</span><b>${n} / ${d}</b><strong>${pct(n/d)}</strong></div>`;
   return `<section class="mc-audit"><h2>March Madness backtest</h2><p class="mc-caption">${summary.centre.holdout.join('–')} · identical played main-bracket games · one point per correct winner</p>
     ${result('Seed baseline',r.seed.correct,r.seed.n)}${result('Team stats experiment',r.form.correct,r.form.n)}
@@ -90,30 +106,40 @@ function audit(data,summary){
     ${season?`<h3>${data.season} tournament</h3>${result('Seed matchup picks',season.seed.correct,season.seed.n)}${result('Team stats matchup picks',season.form.correct,season.form.n)}${result('Seed bracket replay',season.bracket_correct,season.seed.n)}`:''}
     <h3>${data.season} · all covered competitions</h3>
     ${replay?result('Team stats replay',replay.correct,replay.n):'<p>Training season only.</p>'}
-    <p>${data.model.finals} finals · ${data.model.boxes} paired box scores · ${data.model.projections} scheduled estimates. Historical probabilities are calculated retrospectively. No verified published record exists for this experiment.</p>
-    <a href="#record">Inspect individual seed picks →</a></section>`;
+    <p>${data.model.finals} finals · ${data.model.boxes} paired box scores · ${saved} saved scheduled estimates. Historical probabilities are calculated retrospectively. No verified published record exists for this experiment.</p>
+    <a href="#record?season=${season?data.season:'all'}">Inspect NCAA seed picks · ${season?data.season:'all holdout years'} →</a></section>`;
 }
 
 export async function mountCentre(container,{summary,request,params,isCurrent}){
   const years=summary.centre.years;
-  let year=params.has('year')?Number(params.get('year')):years[0], version=0, hash=location.hash;
+  let year=params.get('year')??String(years[0]), version=0, hash=location.hash;
+  let competition=params.get('event')??'';
   const current=()=>isCurrent()&&container.isConnected&&location.hash===hash;
   const $=q=>container.querySelector(q);
   container.innerHTML=`<section class="mc"><header class="mc-head"><div><p class="eyebrow">Men’s Division I</p><h1>Match centre</h1></div>
     <label>Season ending<select id="mc-year">${years.map(y=>option(y,y)).join('')}</select></label></header>
     <div id="mc-season" tabindex="-1"></div></section>`;
   const select=$('#mc-year'),shell=$('#mc-season');
-  function sync(values){
+  function sync(values,push=false){
     if(!current())return;
     const q=new URLSearchParams({year});
     for(const [key,value] of Object.entries(values))if(value)q.set(key,value);
-    history.replaceState(null,'',`#centre?${q}`);hash=location.hash;
+    const url=`#centre?${q}`;
+    if(push)history.pushState(null,'',url);
+    else history.replaceState(null,'',url);
+    hash=location.hash;
   }
   async function load(query){
     const token=++version;
-    select.value=String(year);
-    if(!years.includes(year)){
-      shell.innerHTML=`<p role="status">${summary.provenance.cancelled_years.includes(year)?'The tournament was cancelled.':'No competition schedule is bundled for this season.'}</p><a href="#archive${summary.years.includes(year)?'?year='+year:''}">Browse historical brackets →</a>`;
+    select.value=year;
+    if(!years.some(y=>String(y)===year)){
+      const label=/^\d{4}$/.test(year)?year:'Invalid year';
+      markUnavailable(select,year,label);
+      const cancelled=summary.provenance.cancelled_years.includes(Number(label));
+      const archive=summary.years.includes(Number(label));
+      shell.innerHTML=`<section class="panel" role="status"><h2>${label}${competition&&competition!=='all'?' · '+esc(competition):''} · schedule unavailable</h2>
+        <p>No competition schedule is bundled for this season.${cancelled?' The NCAA tournament was cancelled.':''}</p>
+        <a href="#archive${archive?'?year='+year:''}">${archive?'Open '+year+' NCAA bracket':'Browse historical NCAA brackets'} →</a></section>`;
       return;
     }
     const retry=document.activeElement===$('#mc-retry');
@@ -122,7 +148,7 @@ export async function mountCentre(container,{summary,request,params,isCurrent}){
     try{
       const data=await request('/api/centre?year='+year);
       if(!current()||token!==version)return;
-      if(data.season!==year)throw Error('Mismatched season');
+      if(String(data.season)!==year)throw Error('Mismatched season');
       render(data,query,token);
       if(retry&&document.activeElement===shell)select.focus({preventScroll:true});
     }catch{
@@ -132,7 +158,14 @@ export async function mountCentre(container,{summary,request,params,isCurrent}){
       if(retry&&document.activeElement===shell)$('#mc-retry').focus({preventScroll:true});
     }
   }
-  select.onchange=()=>{if(current()){year=Number(select.value);sync({});load(new URLSearchParams());}};
+  select.onchange=()=>{
+    if(!current())return;
+    year=select.value;
+    const query=new URLSearchParams();
+    if(competition)query.set('event',competition);
+    sync(Object.fromEntries(query),true);
+    load(query);
+  };
   function render(data,query,token){
     const valid=()=>current()&&token===version;
     const groups=new Map();
@@ -149,7 +182,7 @@ export async function mountCentre(container,{summary,request,params,isCurrent}){
     const scheduled=data.model.scheduled>0;
     const upcoming=data.games.some(pending);
     shell.innerHTML=`<div class="mc-snapshot"><span>Snapshot · ${utc(data.as_of)} UTC</span>
-      ${summary.years.includes(year)?`<a href="#archive?year=${year}">Open ${year} bracket →</a>`:year===summary.field.season?`<a href="#${year}">Tournament field pending →</a>`:''}</div>
+      ${summary.years.includes(data.season)?`<a href="#archive?year=${year}">Open ${year} NCAA bracket →</a>`:data.season===summary.field.season?`<a href="#${year}">NCAA tournament field pending →</a>`:''}</div>
       <div class="mc-filters">
         <label>Competition<select id="mc-event"><option value="">All competitions</option>${options}</select></label>
         <label>Team<input id="mc-team" type="search" maxlength="64" placeholder="Search teams" autocomplete="off"></label>
@@ -161,22 +194,45 @@ export async function mountCentre(container,{summary,request,params,isCurrent}){
       <div id="mc-output"></div>
       <details class="mc-source"><summary>Coverage and data sources</summary>
         <p>Snapshot as of ${esc(data.as_of)}. Scheduled times and results can change. Coverage requires two identified conference teams and a completed game or a dated future fixture with a confirmed time. Source labels can split one event across several entries or group multiple events together.</p>
-        <p>SportsDataverse hoopR-mbb-data authors / ESPN · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Adapted schedules and team box scores. Earlier tournament years remain in the <a href="#archive">bracket archive</a>.</p>
+        <p>SportsDataverse hoopR-mbb-data authors / ESPN · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Adapted schedules and team box scores. Earlier tournament years remain in the <a href="#archive">NCAA bracket archive</a>.</p>
         ${Object.entries(data.sources).map(([label,s])=>`<p><a href="${esc(s.url)}">${esc(label)} source</a> · SHA-256 <code>${esc(s.sha256)}</code></p>`).join('')}</details>`;
     const event=$('#mc-event'),team=$('#mc-team'),status=$('#mc-status'),day=$('#mc-day'),output=$('#mc-output');
     const requested=data.games.find(g=>g.id===query.get('game'));
-    const initial=query.get('event')??requested?.competition??(!scheduled&&data.games.some(g=>g.competition==='NCAA tournament')?'NCAA tournament':'');
+    const initial=query.get('event')??requested?.competition??(!query.has('game')&&!scheduled&&data.games.some(g=>g.competition==='NCAA tournament')?'NCAA tournament':'');
     event.value=initial==='all'?'':initial;
-    if(event.selectedIndex<0)event.value='';
+    competition=initial;
+    const missingEvent=event.selectedIndex<0||query.get('event')==='';
+    const wrongGame=query.has('game')&&(!requested||(event.value&&requested.competition!==event.value));
+    if(missingEvent||wrongGame){
+      if(missingEvent)markUnavailable(event,initial,initial||'Unknown competition');
+      for(const input of [team,day,status])input.closest('label').remove();
+      $('.mc-tabs').remove();
+      const scope=missingEvent&&!initial?'Unknown competition':event.value?esc(event.value):'All competitions';
+      const fieldPending=initial==='NCAA tournament'&&data.season===summary.field.season&&summary.field.status==='unknown';
+      const recovery=missingEvent?'all':event.value||'all';
+      output.innerHTML=`<section class="panel mc-empty" role="status">
+        <h2>${year} · ${scope}</h2>
+        <p>${missingEvent?fieldPending?'The NCAA tournament field is unknown. Games await the official bracket.':'No games for this competition are available in this season’s snapshot.':'Game unavailable. The requested game does not match this season and competition.'}</p>
+        <button id="mc-recover">Show ${year} ${recovery==='all'?'games across all competitions':scope+' games'} →</button></section>`;
+      function recover(eventName){
+        if(!valid())return;
+        const values={event:eventName,status:'all'};
+        sync(values,true);
+        render(data,new URLSearchParams(values),token);
+        $('#mc-event').focus();
+      }
+      event.onchange=()=>recover(event.value||'all');
+      $('#mc-recover').onclick=()=>recover(recovery);
+      return;
+    }
     team.value=(query.get('team')||'').slice(0,64);
     const requestedStatus=query.get('status')||(event.value?'all':upcoming?'upcoming':scheduled?'scheduled':'all');
     status.value=requestedStatus;
     if(requested){
       if(final(requested)&&['scheduled','upcoming'].includes(requestedStatus))status.value='final';
       else if(!final(requested)&&(requestedStatus==='final'||(requestedStatus==='upcoming'&&!pending(requested))))status.value='scheduled';
-      if(event.value&&requested.competition!==event.value)event.value=requested.competition;
     }
-    if(status.selectedIndex<0)status.value='all';
+    if(status.selectedIndex<0)markUnavailable(status,requestedStatus);
     let tab=['audit','table'].includes(query.get('tab'))?query.get('tab'):'games';
     let selected=query.get('game'),offset=0,filtered=[],inspect=query.get('inspect')==='1';
     function save(){
@@ -185,16 +241,21 @@ export async function mountCentre(container,{summary,request,params,isCurrent}){
     function filter(preferredDay=''){
       const term=team.value.trim().toLowerCase();
       filtered=data.games.filter(g=>(!event.value||g.competition===event.value)&&
-        (status.value==='upcoming'?pending(g):status.value==='all'||final(g)===(status.value==='final'))&&
+        (status.value==='upcoming'?pending(g):status.value==='all'||status.value===(final(g)?'final':'scheduled'))&&
         [g.home,g.away].some(id=>data.teams[id].toLowerCase().includes(term)));
       const days=[...new Set(filtered.map(g=>utc(g.utc)))];
       day.innerHTML=option('','All dates')+days.map(d=>option(d,d)).join('');
-      if(days.includes(preferredDay))day.value=preferredDay;
+      if(preferredDay&&!days.includes(preferredDay))day.add(new Option(preferredDay,preferredDay));
+      if(preferredDay)day.value=preferredDay;
       if(day.value)filtered=filtered.filter(g=>utc(g.utc)===day.value);
       if(status.value==='final'||!scheduled)filtered.reverse();
       const index=filtered.findIndex(g=>g.id===selected);
       offset=Math.max(0,Math.floor(index/pageSize)*pageSize);
-      if(index<0){selected=filtered[0]?.id;inspect=false;}
+      if(index<0){
+        if(selected)filtered=[];
+        else selected=filtered[0]?.id;
+        inspect=false;
+      }
       draw();
     }
     function draw(){
@@ -203,13 +264,22 @@ export async function mountCentre(container,{summary,request,params,isCurrent}){
       for(const input of [team,event,day,status])input.disabled=tab==='audit';
       save();
       output.onclick=null;
-      if(tab==='audit'){output.innerHTML=audit(data,summary);return;}
-      if(!filtered.length){
-        output.innerHTML='<div class="panel"><p role="status">No games match these filters.</p><button id="mc-reset">Show all games</button></div>';
-        $('#mc-reset').onclick=()=>{if(valid()){event.value='';status.value='all';team.value='';filter();event.focus();}};
+      if(tab==='audit'){
+        output.innerHTML=event.value==='NIT'?`<section class="mc-audit"><h2>${year} NIT model results</h2>
+          <p>No separate NIT evaluation is available for this season. NCAA main-bracket scores exclude the NIT.</p>
+          <a href="#centre?year=${year}&event=NIT&tab=table">View ${year} NIT records →</a></section>`:audit(data,summary);
         return;
       }
-      if(tab==='table'){output.innerHTML=`<section class="mc-table">${standings(data,filtered)}</section>`;return;}
+      if(!filtered.length){
+        output.innerHTML=`<div class="panel"><p role="status">${year} · ${esc(event.value||'All competitions')} · No games match these filters.</p><button id="mc-reset">Show all games across all competitions</button></div>`;
+        $('#mc-reset').onclick=()=>{
+          if(!valid())return;
+          sync({event:'all',status:'all'},true);
+          event.value=competition='';status.value='all';team.value='';selected=null;filter();event.focus();
+        };
+        return;
+      }
+      if(tab==='table'){output.innerHTML=`<section class="mc-table"><h2 tabindex="-1">${year} · ${esc(event.value||'All competitions')} records</h2>${standings(data,filtered)}</section>`;return;}
       const visible=filtered.slice(offset,offset+pageSize);
       const game=visible.find(g=>g.id===selected)??visible[0];
       output.innerHTML=`<div class="mc-layout ${inspect?'inspect':''}"><section id="mc-list" aria-label="Game list">
@@ -242,7 +312,9 @@ export async function mountCentre(container,{summary,request,params,isCurrent}){
     }
     event.onchange=()=>{
       if(!valid())return;
-      selected=null;
+      competition=event.value||'all';
+      sync({event:competition},true);
+      selected=null;inspect=false;
       if(event.value)status.value=tab==='table'?'final':'all';
       filter();
     };
@@ -256,8 +328,10 @@ export async function mountCentre(container,{summary,request,params,isCurrent}){
       else draw();
     });
     filter(requested&&query.has('day')?utc(requested.utc):query.get('day'));
-    if(inspect&&tab==='games'&&$('#mc-detail')&&matchMedia('(max-width:1000px)').matches){
-      $('#mc-detail').scrollIntoView({block:'start'});
+    const destination=tab==='table'?$('.mc-table h2'):inspect&&tab==='games'?$('#mc-detail'):null;
+    if(destination&&(document.activeElement===document.body||document.activeElement?.closest('nav'))){
+      destination.focus({preventScroll:true});
+      destination.scrollIntoView({block:'start'});
     }
   }
   await load(params);

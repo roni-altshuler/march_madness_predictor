@@ -12,6 +12,19 @@ def model_hash(model):
     return sha256(json.dumps(fields, sort_keys=True).encode()).hexdigest()
 
 
+def read_issue(path):
+    def unique_fields(pairs):
+        fields = dict(pairs)
+        if len(fields) != len(pairs):
+            raise ValueError('Duplicate field or game ID in estimate issue')
+        return fields
+
+    ledger = json.loads(path.read_text(encoding='utf-8'), object_pairs_hook=unique_fields)
+    if not isinstance(ledger, dict) or not isinstance(ledger.get('games'), dict):
+        raise ValueError('Invalid estimate issue file')
+    return ledger
+
+
 def pending(data, now):
     if now < timestamp(data['as_of']):
         raise ValueError('Issue time cannot precede the inputs')
@@ -37,10 +50,10 @@ def issue(data, directory):
 
 
 def main():
-    from .centre import REPORT, season_centre
+    from .centre import REPORT, issue_candidates
     from .data import read
     year = max(map(int, read(REPORT)['seasons']))
-    print(issue(season_centre(year), CENTRE / 'issues'))
+    print(issue(issue_candidates(year), CENTRE / 'issues'))
 
 
 if __name__ == '__main__':

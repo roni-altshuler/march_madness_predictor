@@ -1,11 +1,19 @@
+<img align="right" src="docs/march-lab.png" width="88" height="88" alt="March Lab emblem, a basketball with a tournament bracket and connected nodes">
+
 # March Lab
 
-Men's NCAA Division I tournament probabilities, a real historical bracket archive,
-and an interactive browser app. Built for Roni Altshuler and the upcoming
-2027 tournament. Independent project; no NCAA affiliation.
+Explore men's Division I basketball in March Lab. The homepage replays the
+**2026 NCAA main bracket** using historical seed-model picks. Match centre
+keeps games and team records separate by season and competition, including
+the NIT. This independent project has no NCAA affiliation.
 
-[Open March Lab](https://roni-altshuler.github.io/march_madness_predictor/).
-The public app works without a backend. See the verified [release record](docs/RELEASE.md).
+[Open March Lab](https://roni-altshuler.github.io/march_madness_predictor/) ·
+[Match centre guide](docs/MATCH_CENTRE.md)
+
+The [23 December 2026 Pages release](https://github.com/roni-altshuler/march_madness_predictor/actions/runs/51218516895)
+includes Match centre. This version adds checks for saved estimates and keeps
+the selected tournament when you change seasons. **These changes require a
+separate release to reach the public site.**
 
 The 2027 field is **unknown**. The published format has **76 teams and 12 Opening
 Round games** feeding a 64-team bracket. This project does not invent entrants.
@@ -15,21 +23,22 @@ and the Detroit Final Four April 3 and 5.
 
 ## Match centre
 
-Explore men's Division I conference games, the NIT, NCAA tournament, First Four
-and other events. Use **Match centre** to switch seasons, filter games by team
-and date, compare team records, or inspect a game's pregame form and win
-probabilities. The 23 December 2026 snapshot covers 2019 and 2021–2027 by
-season end year. It includes 40,134 finals and 3,112 scheduled games. It is a
-dated snapshot with partial coverage. The 2027 NCAA field remains unknown.
+Switch seasons, filter games by team and date, compare records or inspect a
+game's pregame form and win probabilities. The 23 December 2026 snapshot
+includes 40,134 finals and 3,112 scheduled games across seasons ending in
+2019 and 2021–2027. Coverage is partial. Scores do not update live.
 
-The new team-statistics experiment picked 255 of 377 winners in the 2021–2026
-main-bracket replay with actual opponents, compared with 269 for the primary
-seed model. Its Brier score was worse, 0.19931 versus 0.19358. The seed model
-remains primary. A separate seed bracket replay carried picks forward and
-matched 239 of 377 played winner slots. No prospective accuracy is claimed.
+The homepage's **71.4%** is a historical backtest. Given the actual opponents,
+the primary seed model made 269 correct picks in 377 played NCAA main-bracket
+games from 2021 to 2026. The team-statistics experiment picked 255 winners
+and had a higher Brier score (0.19931 versus 0.19358). Carrying seed picks
+forward through the bracket matched 239 of 377 played winner slots.
+The published forecast record remains **Not yet scored**.
 
-See [coverage, sources, methods and reproduction](docs/MATCH_CENTRE.md).
-Scheduled estimates have a generation timestamp. Publication is unverified.
+In this version, Match centre shows a scheduled win probability only if a
+saved estimate matches the teams, tip time and model snapshot and was
+generated before the scheduled tip. A dash marks a missing estimate. The
+timestamp records generation. Publication before tip-off remains unverified.
 
 ## Run locally
 
@@ -45,6 +54,12 @@ python -m venv .venv
 
 Open **http://127.0.0.1:8027**. On macOS/Linux, replace the Python executable with
 `.venv/bin/python`. The server binds to localhost.
+
+Append `#centre?year=2026&event=NIT` for the 31 covered NIT games or
+`#centre?year=2026&event=NCAA+tournament` for the 67 NCAA tournament games
+including the First Four. These links also work in a local static export.
+Changing the year keeps the selected tournament. An unavailable season, event
+or mismatched game shows an explanation and a way to choose another selection.
 
 The UI includes year and region navigation, interactive bracket graphs, matchup
 details with available scores and dates, team comparisons, historical model
@@ -151,7 +166,7 @@ sources, training or model promotion.
 [Mobile comparison](docs/screenshots/matchup-comparison-populated-mobile.png).
 
 Team profiles also include a **historical scouting dossier** for the selected
-recorded appearance. Elo, win rate and scoring margin show March 1 values and
+recorded appearance. Elo, win rate and scoring margin use pre-March tips and show
 percentiles among covered entrants in that tournament. The lookback control
 compares the last 3, last 5 or all earlier appearances in the same stored identity:
 recorded wins versus the sum of saved seed probabilities on those same matchups.
@@ -223,9 +238,10 @@ prospective accuracy claim.
 
 All rows cover the same 377 holdout games. The primary is an interpretable,
 symmetric ridge-logistic seed model. The curve adds a log-seed ratio. The form
-model adds within-season Elo, win rate and mean margin, frozen **March 1 at
-00:00 UTC**, plus selection-time seeds. It is not a selection-day statistics
-model and does **not** improve the seed baseline in this holdout.
+model adds within-season Elo, win rate and mean margin from games tipping
+before **March 1 at 00:00 UTC**, plus selection-time seeds. The retrospective
+sources do not verify when final scores became available. The form model
+did **not** improve the seed baseline in this holdout.
 
 The curve's Brier gain is small and its tournament-cluster bootstrap interval
 includes zero. The primary stays the seed model. Six test tournaments provide
@@ -293,19 +309,27 @@ python -m madness export
 python tests/browser_check.py --static
 ```
 
-Browser checks use installed Microsoft Edge. On other systems, change the
-Playwright channel or install Chromium. See [VERIFICATION.md](docs/VERIFICATION.md).
+Browser checks default to installed Microsoft Edge. To use Chromium as in CI,
+run `python -m playwright install chromium` and set `MARCH_BROWSER_CHANNEL`
+to `chromium` before both browser checks. See [VERIFICATION.md](docs/VERIFICATION.md).
 
 Project code: MIT. Third-party data keeps its original licenses, recorded in
-`licenses/`. No Kaggle data, credentials or user imports are committed. Public publication follows the authorized review and verification workflow.
+`licenses/`. No Kaggle data, credentials or user imports are committed.
 
 ## Static public build
 
 `python -m madness export` writes the deployable app to ignored `public/`.
-It publishes probability tables computed by the trained Python models. The
+It includes probability tables computed by the trained Python models. The
 browser reads those values, aggregates valid bracket paths and draws a seeded
 bracket. It does not fit coefficients or invent a second probability model.
 Python/static parity tests cover seed, curve, form and a 76-team structural
 fixture. The static app works under a project subpath and requires no backend.
-GitHub Pages publication is authorized for this project; the release record
-contains the verified public URLs and CI status.
+Export builds local files only.
+
+[Verify March Lab](.github/workflows/verify.yml) runs on pushes and pull
+requests. Neither event publishes the site. [Publish March Lab](.github/workflows/pages.yml)
+requires a manual run from `main` with `deploy_pages` explicitly enabled
+(off by default). The workflow verifies the selected revision before building
+and uploading the Pages artifact. Deployment requires a successful build.
+Check the commit, quotas and rollback plan before release.
+The [first release record](docs/RELEASE.md) documents the October 2026 launch.

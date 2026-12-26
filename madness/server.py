@@ -3,7 +3,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 import json
 import hashlib
-from .centre import centre_summary, season_centre
+from .centre import REPORT, centre_summary, season_centre
 from .data import ROOT, read, feature_table
 from .model import predict, vector
 from .bracket import historical_field, simulate
@@ -28,8 +28,28 @@ def load_state():
     return state
 
 
+def prepare_centre_reader():
+    """Validate and retain scheduled seasons before serving any requests."""
+    active, errors = {}, {}
+    for key, model in read(REPORT)['seasons'].items():
+        if model['scheduled']:
+            try:
+                active[int(key)] = season_centre(int(key))
+            except ValueError as error:
+                # An invalid issue must not disable the independent archive.
+                errors[int(key)] = str(error)
+
+    def lookup(year):
+        if year in errors:
+            raise ValueError(errors[year])
+        return active[year] if year in active else season_centre(year)
+
+    return lookup
+
+
 def serve(port=8027):
     state = load_state()
+    centre_for_year = prepare_centre_reader()
     class Handler(SimpleHTTPRequestHandler):
         def __init__(self,*args,**kwargs):
             super().__init__(*args,directory=str(ROOT/'web'),**kwargs)
@@ -61,7 +81,7 @@ def serve(port=8027):
                                                coverage=state['coverage'], centre=centre_summary(),
                                                years=sorted(map(int,state['archive']),reverse=True)))
                 if parsed.path=='/api/centre':
-                    return self.send_json(season_centre(int(q.get('year', [''])[0])))
+                    return self.send_json(centre_for_year(int(q.get('year', [''])[0])))
                 if parsed.path=='/api/track-record':
                     return self.send_json(state['track_record'])
                 if parsed.path=='/api/season':

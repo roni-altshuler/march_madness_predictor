@@ -31,7 +31,7 @@ function formMarkup(record) {
   const context=record.form_context;
   if (!context) return '<div class="scout-empty">No published form context for this appearance.</div>';
   const labels={elo:'Within-season Elo',win_rate:'Regular-season win rate',margin:'Mean scoring margin'};
-  return `<div class="scout-section-heading"><h3>Pre-March form in this field</h3><p class="note">${context.cutoff_utc ? `${number(context.completed_games,0)} completed games · frozen ${esc(context.cutoff_utc.slice(0,10))}, 00:00 UTC` : 'No verified March 1 form snapshot for this recorded team.'}</p></div>
+  return `<div class="scout-section-heading"><h3>Pre-March form in this field</h3><p class="note">${context.cutoff_utc ? `${number(context.completed_games,0)} completed games · tips before ${esc(context.cutoff_utc.slice(0,10))}, 00:00 UTC` : 'No verified March 1 form snapshot for this recorded team.'}</p></div>
     <div class="scout-metrics">${Object.entries(labels).map(([kind,label]) => {
       const metric=context.metrics[kind], value=metric.value;
       const display=kind==='win_rate' && value!=null ? `${number(value*100)}%` : number(value);

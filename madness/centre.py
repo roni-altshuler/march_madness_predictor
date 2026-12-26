@@ -11,7 +11,7 @@ import numpy as np
 from .centre_data import CENTRE
 from .data import ROOT, read, dump
 from .model import metrics, sigmoid
-from .issue import model_hash
+from .issue import model_hash, read_issue
 from .bracket import historical_field, simulate
 from .train import paired_uncertainty
 from .track_record import timestamp
@@ -242,8 +242,7 @@ def compact(snapshot):
     return {key: round(val, 5) if isinstance(val, float) else val for key, val in snapshot.items()}
 
 
-@lru_cache(maxsize=2)
-def season_centre(year):
+def _snapshot(year):
     report = read(REPORT)
     key = str(int(year))
     if key not in report['seasons']:
@@ -253,6 +252,27 @@ def season_centre(year):
         raise ValueError('Non-prior match centre training season')
     if sha256((CENTRE / f'{key}.csv').read_bytes()).hexdigest() != model['sha256']:
         raise ValueError('Games changed since evaluation.')
+    return report, model
+
+
+def issue_candidates(year):
+    """Offline input for the exclusive issue writer, never a public response."""
+    report, model = _snapshot(year)
+    games = []
+    for game, _, _, _, x in replay(games_for(year), report['as_of']):
+        if game['home_score'] is None and game['away_score'] is None:
+            games.append(dict(game, p=estimate(model['weights'], x)))
+    return dict(season=int(year), as_of=report['as_of'], model=model, games=games)
+
+
+@lru_cache(maxsize=2)
+def season_centre(year):
+    report, model = _snapshot(year)
+    key = str(int(year))
+    digest = model_hash(model)
+    path = CENTRE / 'issues' / f'{key}-{digest}.json'
+    ledger = read_issue(path) if path.exists() else None
+    issued_ids = ledger['games'] if ledger is not None else {}
     identities = read(ROOT / 'data/derived/team_features.json').get(key, {})
     archive = read(ROOT / 'data/derived/archive.json').get(key, {})
     mapped = {g['schedule_game_id']: g for g in archive.get('games', []) if g.get('schedule_game_id')}
@@ -265,9 +285,11 @@ def season_centre(year):
         row = {k: g[k] for k in ('id', 'utc', 'home', 'away', 'neutral', 'conference',
                                 'headline', 'home_score', 'away_score')}
         competition = event_label(g)
+        # Replay finals and cross-check existing issues only. Never fill a gap.
+        replayable = g['home_score'] is not None or g['id'] in issued_ids
         row.update(competition=competition, tournament=competition not in (g['conference'], 'Other games'),
                    before=cutoff,
-                   stats=[compact(home), compact(away)], p=estimate(model['weights'], x))
+                   stats=[compact(home), compact(away)], p=estimate(model['weights'], x) if replayable else None)
         if row['p'] is not None:
             row['impact'] = [round(w * v, 5) for w, v in zip(model['weights'], x, strict=True)]
         match = mapped.get(g['id'])
@@ -283,30 +305,33 @@ def season_centre(year):
     games.sort(key=lambda row: (row['utc'], row['id']))
     data = dict(season=int(year), as_of=report['as_of'], model=model, features=report['features'],
                 teams=teams, games=games, sources=read(CENTRE / 'sources.json')['seasons'][key])
-    digest = model_hash(model)
-    path = CENTRE / 'issues' / f'{key}-{digest}.json'
-    if path.exists():
-        attach_issue(data, read(path), digest)
+    if ledger is not None:
+        attach_issue(data, ledger, digest)
+    model['projections'] = sum('issued_at' in game for game in games)
     return data
 
 
 def attach_issue(data, ledger, digest):
-    issued = timestamp(ledger['issued_at'])
-    if (not issued or issued < timestamp(data['as_of']) or ledger['season'] != data['season']
-            or ledger['as_of'] != data['as_of'] or ledger['model'] != 'centre-v1'
-            or ledger['snapshot_hash'] != digest or ledger['published_at'] is not None):
+    issued = timestamp(ledger.get('issued_at'))
+    if (not issued or issued < timestamp(data['as_of']) or ledger.get('season') != data['season']
+            or ledger.get('as_of') != data['as_of'] or ledger.get('model') != 'centre-v1'
+            or ledger.get('snapshot_hash') != digest or ledger.get('published_at', '') is not None):
         raise ValueError('Invalid estimate issue metadata')
     matched = 0
     for game in data['games']:
-        entry = ledger['games'].get(game['id'])
-        if entry is None:
+        if game['id'] not in ledger['games']:
             continue
+        entry = ledger['games'][game['id']]
+        if not isinstance(entry, list) or len(entry) != 4:
+            raise ValueError('Invalid estimate issue entry')
         utc, home, away, p = entry
-        if (game['home_score'] is not None or game['away_score'] is not None or game['p'] is None
+        if (type(p) not in (int, float) or not 0 < p < 1
+                or game['home_score'] is not None or game['away_score'] is not None or game['p'] is None
                 or [game[k] for k in ('utc', 'home', 'away')] != [utc, home, away]
                 or timestamp(utc) <= issued or not abs(game['p'] - p) < 1e-12):
             raise ValueError('Estimate issue does not match the fixture')
-        game['issued_at'] = ledger['issued_at']
+        # Reproduction has a floating-point tolerance. Display the exact saved value.
+        game.update(p=p, issued_at=ledger['issued_at'])
         matched += 1
     if matched != len(ledger['games']):
         raise ValueError('Unknown game in estimate issue')

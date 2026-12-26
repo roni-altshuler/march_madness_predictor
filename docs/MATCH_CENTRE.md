@@ -1,12 +1,40 @@
 # Match centre
 
+This guide describes the current source and its local static export.
+The [23 December 2026 public release](https://github.com/roni-altshuler/march_madness_predictor/actions/runs/51218516895)
+includes Match centre. It predates the saved-estimate checks, NIT-specific
+links and explicit unavailable-season messages described here.
+
 Open **Match centre** in the main navigation. Select the year the season ends,
 then choose a conference, tournament or other event. Filter by team, date in
 UTC or status. A game links to the tournament model comparison when the same
 game is in the bracket archive. **Records** shows wins, losses, win percentage
 and point differential for the selected finals. Official standings can differ.
-**Model results** shows the full backtest and the selected season, independent
-of the game filters.
+**Model results** normally shows the full NCAA backtest and a separate
+all-competition season summary. With NIT selected, this tab explains that
+there is no separate NIT evaluation. NIT game details link to that season's
+NIT records.
+
+## Season and tournament links
+
+Use the same fragments after the local site root or an exported project path.
+
+| Fragment | What to expect in the saved snapshot |
+|---|---|
+| `#centre?year=2026&event=NIT` | 31 NIT games, 32 teams, separate from the NIT Season Tip-Off |
+| `#centre?year=2026&event=NCAA+tournament` | 67 games including the First Four |
+| `#centre?year=2026&event=NIT&game=401858363&inspect=1` | The recorded Auburn–Tulsa NIT final |
+| `#centre?year=2027&event=NIT` | No NIT games in the snapshot |
+| `#archive?year=2020` | Cancelled NCAA tournament |
+| `#archive?year=2027` | Unknown field and a link to the calendar |
+
+The year is the season end year. The NIT uses provider event 21 and the NCAA
+tournament uses event 22. A game ID must belong to the selected year and
+competition. With no competition specified, a known game opens its recorded
+competition. A link to another competition on a main-bracket page offers
+Match centre. The original selection stays in the URL on an unavailable page.
+Browser Back and Forward revisit season and competition choices. The
+2027 NCAA field, seeds and opening assignments await official confirmation.
 
 ## Coverage
 
@@ -14,6 +42,13 @@ The snapshot was prepared on 23 December 2026 at 00:48 UTC. It contains 43,246
 games. Scheduled fixtures can change. The browser offers an upcoming filter by
 tip time and preserves the captured schedule when no result is available.
 The separate historical bracket archive still covers 41 tournaments.
+
+For scheduled games, the list and detail views use the probability from the
+saved issue file. A missing file or game leaves the fixture visible with
+dashes. The detail view explains that no saved estimate is available and
+omits the factor breakdown. **Model results** counts only saved
+scheduled estimates. A past scheduled tip without a recorded score stays
+**No result**. The estimate time alone cannot prove pre-tip publication.
 
 | Season ending | Finals | Paired boxes | Scheduled at capture |
 |---|---:|---:|---:|
@@ -107,9 +142,16 @@ These are retrospective reconstructions. None count as published forecasts.
 
 ## Reproduce or extend
 
-The static build and API use bundled CSVs and annual coefficients, without
-network requests or training at app startup. With the repository dependencies
-installed, run the following from the repository root.
+The static build and local API use bundled CSVs and annual coefficients.
+During export and before the local server accepts requests, March Lab checks
+saved issues against the season, model and data snapshot, participants, tip
+time and replayed probability. A duplicate issue key or a mismatched entry
+blocks static export and makes that season unavailable in the local API.
+Other seasons remain accessible. The local server retains scheduled seasons in memory.
+Export again or start a new local server to pick up a reviewed snapshot.
+Neither path generates replacement estimates. Historical finals still show
+retrospective replays. With the repository dependencies installed, run the
+following from the repository root.
 
 ```sh
 python -m madness.centre
@@ -128,7 +170,8 @@ hashes and snapshot time to the manifest, regenerate inputs, rerun the
 chronological evaluation, inspect coverage and verify the export. The selector
 and export discover years from the evaluation. Preserve previous issue files
 when refreshing the active season. Run `python -m madness.issue` once for the
-new evaluated snapshot. It uses the actual UTC clock, skips events already at
+new evaluated snapshot. This offline command computes candidates separately
+from the public views, uses the actual UTC clock, skips events already at
 tip, and creates a new file exclusively. Each entry in `data/centre/issues/`
 records UTC tip, home ID, away ID and home probability under the provider game
 ID. The header binds the issue time, data snapshot and model identity.

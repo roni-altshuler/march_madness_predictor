@@ -28,6 +28,7 @@ def assert_bracket_home(browser,shots,base,static):
         context,page,errors=fresh();page.goto(base);loaded(page)
         expect(page.get_by_role('heading',name='2026 bracket',exact=True)).to_be_visible()
         expect(page.locator('nav a[href="#home"]')).to_have_attribute('aria-current','page')
+        expect(page.get_by_role('region',name='Tournament bracket, scroll horizontally to see later rounds')).to_be_visible()
         expect(page.locator('.home-context')).to_contain_text('Historical 2026 · 64 teams after First Four · trained through 2025')
         expect(page.locator('.home-method')).not_to_have_attribute('open','')
         # Compare displayed numbers with the real saved model, not a made-up forecast.
@@ -50,7 +51,7 @@ def assert_bracket_home(browser,shots,base,static):
         expect(page.locator('dialog .probability')).to_have_text([f'{100*expected:.1f}%',f'{100*(1-expected):.1f}%'])
         expect(page.locator('.game-stats')).not_to_have_attribute('open','')
         page.locator('.game-stats summary').focus();page.keyboard.press('Enter')
-        expect(page.get_by_text('Team comparison · form frozen March 1, 00:00 UTC',exact=True)).to_be_visible()
+        expect(page.get_by_text('Team comparison · tips before March 1, 00:00 UTC',exact=True)).to_be_visible()
         page.keyboard.press('Enter');expect(page.locator('.game-stats')).not_to_have_attribute('open','')
         page.locator('dialog').screenshot(path=str(shots/f'bracket-home-game-{mode}-{name}.png'))
         page.keyboard.press('Escape');expect(page.locator('dialog')).not_to_be_visible()

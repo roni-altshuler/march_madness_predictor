@@ -152,3 +152,5 @@ body{font-size:16px;line-height:1.5}table{font-size:14px;line-height:1.45}.team-
   .model-heading~#season-content .mobile-round select{flex:1;min-width:0;margin-top:0}
   .model-heading~#season-content .bracket-scroll{margin-top:12px}
 }
+
+main p a:not(.button),main .panel>a:not(.button){text-decoration:underline;text-underline-offset:.18em}

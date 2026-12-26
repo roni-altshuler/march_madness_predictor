@@ -20,11 +20,11 @@ function seasonMarkup(season,summary){
   const [start,end]=summary.evaluation.holdout;
   const phase=metrics?(year>=start&&year<=end?'Rolling holdout':'Development evaluation'):'Warm-up · unscored';
   const through=model?Math.max(...model.train_seasons):null;
-  return `<div class="insight-heading"><div><p class="eyebrow">${phase}</p><h3>${year} tournament</h3></div><a class="button" id="insight-archive" href="#archive">Open ${year} bracket →</a></div>
+  return `<div class="insight-heading"><div><p class="eyebrow">${phase}</p><h3>${year} tournament</h3></div><a class="button" id="insight-archive" href="#archive?year=${year}&region=0">Open ${year} bracket →</a></div>
     <div class="coverage-grid">
       ${coverageCard('Archive labels',`${number(played.length)} played games`,`${number(season.games.length)} advancements.${noContests?` ${number(noContests)} no-contest advancement excluded from fitting and evaluation.`:''}`)}
       ${coverageCard('Scores & dates',`${number(enriched)} / ${number(played.length)}`,enriched?'Played games with both scores and a UTC date.':'Scores and dates are absent from this bundled season.')}
-      ${coverageCard('Pre-March form',`${number(featureCount)} / ${number(season.teams.length)} teams`,featureCount?`Frozen ${esc(cutoff?.slice(0,10)??'March 1')} at 00:00 UTC. Coverage does not imply a trained form snapshot.`:'No bundled form features. Seed probabilities do not use these statistics.')}
+      ${coverageCard('Pre-March form',`${number(featureCount)} / ${number(season.teams.length)} teams`,featureCount?`Tips before ${esc(cutoff?.slice(0,10)??'March 1')} at 00:00 UTC. Coverage does not imply a trained form snapshot.`:'No bundled form features. Seed probabilities do not use these statistics.')}
     </div>
     <dl class="snapshot-grid"><div><dt>Primary model training</dt><dd>${model?`${number(model.n_train)} earlier games · through ${through}`:'— · no prediction snapshot'}</dd></div><div><dt>Primary model calibration</dt><dd>${model?.calibration_n?`${number(model.calibration_n)} earlier predictions · through ${model.calibration_through}`:model?'No prior calibration fit · temperature 1':'— · no prediction snapshot'}</dd></div></dl>
     <p class="note">${model?'This saved annual snapshot uses only earlier tournaments for fitting and calibration. It is a retrospective evaluation; later rolling years can learn from earlier holdout outcomes.':'This season belongs to the training warm-up era. An archived result does not imply an evaluated prediction.'}</p>
@@ -32,7 +32,7 @@ function seasonMarkup(season,summary){
     <p class="note insight-footnote"><strong>Seed baseline stays primary.</strong>${season.available_models?.includes('form')?'The form challenger has an earlier training snapshot for this season.':featureCount?'Form features exist, but the form challenger has too few earlier feature-covered games for a training snapshot.':'The form challenger is unavailable for this season.'} A dash means no recorded evaluation; it is never a zero score. One tournament does not justify promoting a challenger. The form challenger did not improve the primary seed model’s Brier or log loss across the full saved holdout.</p>`;
 }
 
-export function mountSeasonInsights(container,{summary,request,initialYear,onOpenArchive}){
+export function mountSeasonInsights(container,{summary,request,initialYear}){
   const cancelled=summary.provenance.cancelled_years??[];
   const years=[...new Set([...summary.years,...cancelled])].sort((a,b)=>b-a);
   const selected=years.includes(initialYear)?initialYear:summary.years[0];
@@ -51,8 +51,8 @@ export function mountSeasonInsights(container,{summary,request,initialYear,onOpe
       }else{
         const season=await request(`/api/season?year=${year}`);
         if(current!==revision||!container.isConnected)return;
+        if(season.season!==year)throw Error('Mismatched evidence season.');
         content.innerHTML=seasonMarkup(season,summary);
-        content.querySelector('#insight-archive').addEventListener('click',()=>onOpenArchive(year));
       }
       status.textContent=`${year} evidence loaded.`;
     }catch(error){
@@ -64,6 +64,9 @@ export function mountSeasonInsights(container,{summary,request,initialYear,onOpe
       if(current===revision)content.removeAttribute('aria-busy');
     }
   }
-  select.addEventListener('change',load);
+  select.addEventListener('change',()=>{
+    history.replaceState(null,'',`#evidence?year=${select.value}`);
+    load();
+  });
   load();
 }

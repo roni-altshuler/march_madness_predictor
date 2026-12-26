@@ -40,6 +40,19 @@ function forecastNote(g,trained){
   return `Trained through ${trained}. ${final(g)?'Retrospective estimate for the actual matchup.':'Scheduled in this snapshot. Results and changes after the snapshot are unavailable.'}`;
 }
 
+function gameRecord(data,g){
+  const record=data.game_records?.[g.id];
+  if(!record||!final(g)||g.competition!=='NCAA tournament')return '';
+  const {venue,local_date:localDate,box_score:box,checked_utc:checked}=record;
+  const day=dates.format(new Date(localDate+'T00:00:00Z'));
+  return `<section class="mc-record" aria-label="Postgame record">
+    <div class="mc-site"><strong>${esc(venue.name)}</strong>
+      <span>${esc(venue.city)}, ${esc(venue.state)} · <time datetime="${esc(localDate)}">${esc(day)}</time> local</span></div>
+    <p>Starting lineups and coaches unavailable in this view.</p>
+    <p><a href="${esc(box)}">Official box score</a> · Checked ${esc(checked.slice(0,10))} UTC</p>
+    <p>Postgame information excluded from predictions.</p></section>`;
+}
+
 function detail(data,g){
   const [a,b]=g.stats;
   const p=teamProbability(g);
@@ -53,6 +66,7 @@ function detail(data,g){
     <p class="mc-date">${esc(g.utc.replace('T',' ').replace('Z',' UTC'))}${g.neutral?' · Neutral site':''}</p>
     ${g.headline&&g.headline!==g.competition?`<p class="mc-caption">${esc(g.headline)}</p>`:''}
     <div class="mc-duel">${side('home',a,0)}<div class="mc-final"><strong>${final(g)?g.home_score+' – '+g.away_score:'vs'}</strong><small>${final(g)?'Final':pending(g)?'Scheduled':'No result'}</small></div>${side('away',b,1)}</div>
+    ${gameRecord(data,g)}
     <h3>${final(g)?'Pregame replay':'Win probability'}</h3>
     ${!final(g)||g.seed_p==null?'':odds('Seed baseline · primary',g.seed_p)}
     ${odds('Team stats · experiment',p)}
@@ -179,10 +193,13 @@ export async function mountCentre(container,{summary,request,params,isCurrent}){
       const names=[...groups.get(group)].sort((a,b)=>a.localeCompare(b));
       return `<optgroup label="${group}">${names.map(n=>option(n,n)).join('')}</optgroup>`;
     }).join('');
+    const sites=Object.values(data.game_records??{});
+    const venue=sites[0]?.venue;
     const scheduled=data.model.scheduled>0;
     const upcoming=data.games.some(pending);
     shell.innerHTML=`<div class="mc-snapshot"><span>Snapshot · ${utc(data.as_of)} UTC</span>
       ${summary.years.includes(data.season)?`<a href="#archive?year=${year}">Open ${year} NCAA bracket →</a>`:data.season===summary.field.season?`<a href="#${year}">NCAA tournament field pending →</a>`:''}</div>
+      ${data.game_record_error?'<p role="status">Final Four venue records could not be verified. Scores are still available.</p>':''}
       <div class="mc-filters">
         <label>Competition<select id="mc-event"><option value="">All competitions</option>${options}</select></label>
         <label>Team<input id="mc-team" type="search" maxlength="64" placeholder="Search teams" autocomplete="off"></label>
@@ -195,6 +212,7 @@ export async function mountCentre(container,{summary,request,params,isCurrent}){
       <details class="mc-source"><summary>Coverage and data sources</summary>
         <p>Snapshot as of ${esc(data.as_of)}. Scheduled times and results can change. Coverage requires two identified conference teams and a completed game or a dated future fixture with a confirmed time. Source labels can split one event across several entries or group multiple events together.</p>
         <p>SportsDataverse hoopR-mbb-data authors / ESPN · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Adapted schedules and team box scores. Earlier tournament years remain in the <a href="#archive">NCAA bracket archive</a>.</p>
+        ${venue?`<p>Venue coverage · ${sites.length} of ${data.games.filter(g=>g.competition==='NCAA tournament').length} NCAA tournament games. Other sites are unavailable. <a href="https://www.wikidata.org/w/index.php?title=${esc(venue.wikidata)}&amp;oldid=${esc(venue.revision)}">Wikidata · ${esc(venue.license)}</a> provides the stadium and city. School box scores verify the games and local dates after play.</p>`:''}
         ${Object.entries(data.sources).map(([label,s])=>`<p><a href="${esc(s.url)}">${esc(label)} source</a> · SHA-256 <code>${esc(s.sha256)}</code></p>`).join('')}</details>`;
     const event=$('#mc-event'),team=$('#mc-team'),status=$('#mc-status'),day=$('#mc-day'),output=$('#mc-output');
     const requested=data.games.find(g=>g.id===query.get('game'));

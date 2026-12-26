@@ -36,6 +36,35 @@ Match centre. The original selection stays in the URL on an unavailable page.
 Browser Back and Forward revisit season and competition choices. The
 2027 NCAA field, seeds and opening assignments await official confirmation.
 
+## Final Four game records
+
+This revision adds three postgame records. Open the 2026 NCAA tournament
+in Match centre and select one of its first three games. The title game opens
+directly at `#centre?year=2026&event=NCAA+tournament&game=401856600&inspect=1`.
+
+| Schedule ID | Bracket game | Local date | Box score |
+| --- | --- | --- | --- |
+| 401856598 | 2026-r5-0 | April 4 | [UConn 71–62 Illinois](https://uconnhuskies.com/sports/mens-basketball/stats/2025/illinois/boxscore/25484) |
+| 401856599 | 2026-r5-1 | April 4 | [Arizona 73–91 Michigan](https://arizonawildcats.com/sports/mens-basketball/stats/2025/michigan/boxscore/31728) |
+| 401856600 | 2026-r6-0 | April 6 | [Michigan 69–63 UConn](https://uconnhuskies.com/sports/mens-basketball/stats/2025-26/michigan/boxscore/25486) |
+
+The games took place at [Lucas Oil Stadium, Indianapolis](https://www.wikidata.org/w/index.php?title=Q867160&oldid=2544776230).
+The stadium name and city use Wikidata structured facts under
+[CC0](https://creativecommons.org/publicdomain/zero/1.0/). The school box scores
+verify each site and local date. The schedule keeps the original SportsDataverse
+UTC timestamp. Two games have a later calendar date in UTC than in Indianapolis.
+
+The [versioned record](../data/game_records/final_four_2026.json) documents the
+December 26 source check separately from the December 23 game snapshot.
+The SHA-256 in `madness/game_records.py` pins the curated facts, not the mutable
+school pages. The adapter checks event, season, schedule digest, game and archive
+IDs, ordered teams, neutral site, UTC and final scores. It runs after estimation.
+A rejected supplement leaves the underlying schedule intact.
+
+Coverage is 3 of 67 NCAA tournament games in 2026 and 0 of 31 NIT games.
+The supplement contains no roster, staffing, injury or availability data.
+No information from the box scores is treated as available before tipoff.
+
 ## Coverage
 
 The snapshot was prepared on 23 December 2026 at 00:48 UTC. It contains 43,246
@@ -178,3 +207,35 @@ ID. The header binds the issue time, data snapshot and model identity.
 Publication remains unverified. Generating or exporting the file cannot add
 to the published seed forecast record. There is no automatic data refresh or
 public deployment in these commands.
+
+## Release acceptance
+
+For each release, start signed out at the portfolio listing if present and follow
+its project link to GitHub. Check both About → Website and the README link on
+desktop and mobile. Confirm the production URL, deployment commit or artifact
+fingerprint, data snapshot and advertised behavior. Verify NCAA and NIT
+separation, missing seasons and the distinction between replay and published
+forecasts. A link-only correction belongs in its source. It needs no site rebuild.
+
+### Recovering a combined Pages release
+
+The [December 23 deployment](https://github.com/roni-altshuler/march_madness_predictor/actions/runs/51218516895)
+used `444456e13d2a459c7bb7e9b5c11387bf7a933070`. The uploaded artifact has
+expired. A local rebuild can demonstrate prior behavior but does not prove
+that every byte matches what GitHub served.
+
+If a deployment fails, first check whether production changed. Record the run,
+commit, URLs and hashes. If only the new venue records are faulty, a reviewed
+revert of the venue change restores the application at `0dec091` while
+retaining the season navigation and saved-estimate checks. If the earlier
+changes are implicated too, compare the affected application paths against
+the December revision on a fresh branch. Restore only reviewed paths and
+keep both gated workflows. Never rerun the old workflow or reset main.
+
+Use the pinned requirements in a clean checkout, run the full verification
+suite and rebuild with `python -m madness export`. Check the exported data,
+static browser journeys, known-good asset hashes and the behavior being
+recovered. Require review, successful hosted checks and a separate production
+decision. Only then run **Publish March Lab** on the verified recovery commit
+on main with `deploy_pages` explicitly enabled. Repeat the visitor and
+fingerprint checks above.

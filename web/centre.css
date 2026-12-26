@@ -97,3 +97,8 @@
 
 .mc-empty{margin-top:18px}
 .mc-empty button{white-space:normal;text-align:left}
+.mc-record{border:1px solid var(--line);border-radius:10px;background:var(--surface2);padding:13px 15px;font-size:13px}
+.mc-record p{color:var(--muted);font-size:12px;line-height:1.5;margin:4px 0 0}
+.mc-site{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 14px}
+.mc-site strong{font-size:15px}
+.mc-record a{text-decoration:underline;text-underline-offset:2px}

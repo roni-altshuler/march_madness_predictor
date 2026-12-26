@@ -73,7 +73,9 @@ new evaluation rather than silently overwriting the measured source version.
 - 2020: tournament cancelled, not treated as ordinary missing data.
 - Pre-2006: no model-ready regular-season form features or score/date enrichment.
 - Opening/First Four games and preliminary-round losers: absent from the archive.
-- Geographic region names and venues: absent. Region numbers preserve source order.
+- Geographic region names are unavailable. Region numbers preserve source order.
+  Only the [2026 Final Four in Match centre](MATCH_CENTRE.md#final-four-game-records)
+  has separately verified venue records. They are excluded from the models.
 - Injuries, roster/transfer changes, detailed box statistics and market odds: absent.
 - 2027: actual field unknown. No model forecasts qualification or the committee's seeds.
 

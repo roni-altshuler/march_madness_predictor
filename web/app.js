@@ -82,19 +82,24 @@ function modelBracketRationale(result,local=false){
   const rec=result.recommended;
   return `<details class="model-bracket-rationale"><summary>Why these picks?</summary><p>${esc(rec.method)} This coherent favorites path does not optimize a scoring pool or claim a new accuracy result.</p><p class="note">${local?'Input: supplied seeds; their as-of timestamps are unverified.':'Input: selection-time seeds only.'} Seed model trained through ${rec.trained_through??'—'}. Calibration through ${rec.calibration_through??'—'}. No form statistics, injuries, rosters or market prices are used. The title percentage integrates all possible paths, not the chance every picked game is correct.${local?` Current model artifact as of ${esc(summary.models.as_of)}; earlier imported years remain current-model scenarios.`:''}</p>${local?'':`<a href="#evidence?year=${year}">Read the existing model evidence →</a>`}</details>`;
 }
+// History traversal changes the URL before hashchange can retire the previous request.
+// Keep in-page round and region changes valid, but never replace a newer history entry.
+let archiveHash;
 function syncArchiveRoute(game=null,push=false){
   const url=archiveHref({year,region,view,game,round:archiveRound()});
   if(push)history.pushState(null,'',url);
   else history.replaceState(null,'',url);
+  archiveHash=location.hash;
 }
 async function archive({focusGame=null,focusControl=null,openGame=false}={}){
+archiveHash=location.hash;
 main.innerHTML=`<div id="archive-heading">${heading('REAL TOURNAMENT HISTORY','Historical bracket','Choose a year and region. Open a game for probabilities and comparison, then select a team name to explore its recorded tournament history.')}</div>`+
 `<div class="toolbar"><label for="archive-year">Tournament year<select id="archive-year">${summary.years.map(y=>`<option ${y===year?'selected':''}>${y}</option>`).join('')}</select></label><div class="grow"></div><button id="fill-bracket" class="primary" disabled>Model bracket</button><button id="draw-bracket" disabled>Simulate this field</button></div><div id="bracket-status" class="statusline" role="status" aria-live="polite"></div><div id="season-content" role="status" class="loading">Loading ${year} bracket…</div>`;
 if(focusControl)main.querySelector(focusControl)?.focus({preventScroll:true});
 $('#archive-year').addEventListener('change',e=>{year=Number(e.target.value);region=0;simulation=simulations.get(year)||null;view='actual';syncArchiveRoute(null,true);archive({focusControl:'#archive-year'});});
 const runBracket=async(targetView)=>{
   const btn=$(targetView==='recommend'?'#fill-bracket':'#draw-bracket'),version=routeVersion,seasonVersion=seasonRequest,request=++bracketRequest,intent=++bracketViewVersion,selectedYear=year;
-  const isCurrent=()=>version===routeVersion&&seasonVersion===seasonRequest&&request===bracketRequest&&selectedYear===year&&btn.isConnected;
+  const isCurrent=()=>version===routeVersion&&seasonVersion===seasonRequest&&request===bracketRequest&&selectedYear===year&&archiveHash===location.hash&&btn.isConnected;
   const fill=$('#fill-bracket'),draw=$('#draw-bracket'),status=$('#bracket-status'),restoreButton=document.activeElement===btn||document.activeElement?.id==='retry-bracket';
   fill.disabled=draw.disabled=true;btn.textContent=targetView==='recommend'?'Building…':'Calculating…';status.textContent=targetView==='recommend'?'Building the model-picked path from the saved seed snapshot…':'Drawing one random bracket…';
   try{
@@ -107,14 +112,16 @@ const runBracket=async(targetView)=>{
   }}finally{if(isCurrent()){fill.disabled=draw.disabled=false;fill.textContent='Model bracket';draw.textContent=simulation?'Draw another bracket':'Simulate this field';if(restoreButton&&document.activeElement===document.body)(targetView==='recommend'?$('#season-content [data-view="recommend"]'):btn)?.focus({preventScroll:true});}}
 };
 $('#fill-bracket').onclick=()=>runBracket('recommend');$('#draw-bracket').onclick=()=>runBracket('sample');
-const version=routeVersion,request=++seasonRequest;try{const loaded=await api(`/api/season?year=${year}`);if(version!==routeVersion||request!==seasonRequest)return;
+const version=routeVersion,request=++seasonRequest;
+const ownsSeason=()=>version===routeVersion&&request===seasonRequest&&archiveHash===location.hash;
+try{const loaded=await api(`/api/season?year=${year}`);if(!ownsSeason())return;
 if(loaded.season!==year)throw Error('Mismatched bracket season.');
 if(view==='actual'&&focusGame!==null){
   const game=loaded.games.find(g=>g.id===focusGame);
   if(!game)return unavailable('Game unavailable',`No such game appears in the ${year} NCAA main bracket.`,`#archive?year=${year}`,`Open the ${year} bracket`);
   region=game.round>=5?4:Math.floor(loaded.teams.find(team=>team.id===game.a).slot/16);
 }
-season=loaded;$('#fill-bracket').disabled=$('#draw-bracket').disabled=!season.model;if(!season.model){view='actual';$('#bracket-status').textContent='Model bracket unavailable: no prior-trained snapshot for this warm-up year.';}if(view==='recommend'&&!simulation&&season.model){$('#season-content').textContent='Loading the saved model bracket…';const picked=await api(`/api/simulate?year=${year}&rng=2027`);if(version!==routeVersion||request!==seasonRequest)return;simulation=picked;simulations.set(year,picked);}
+season=loaded;$('#fill-bracket').disabled=$('#draw-bracket').disabled=!season.model;if(!season.model){view='actual';$('#bracket-status').textContent='Model bracket unavailable: no prior-trained snapshot for this warm-up year.';}if(view==='recommend'&&!simulation&&season.model){$('#season-content').textContent='Loading the saved model bracket…';const picked=await api(`/api/simulate?year=${year}&rng=2027`);if(!ownsSeason())return;simulation=picked;simulations.set(year,picked);}
 drawArchive();
 if(focusGame!==null){
   const card=archiveButtons('[data-game]').find(b=>b.dataset.game===focusGame);
@@ -124,7 +131,7 @@ if(focusGame!==null){
   if(openGame)card.click();
 }
 syncArchiveRoute(focusGame);
-}catch(e){if(version===routeVersion&&request===seasonRequest)error(e,$('#season-content'));}
+}catch(e){if(ownsSeason())error(e,$('#season-content'));}
 }
 /** @param {string} selector */
 function archiveButtons(selector){

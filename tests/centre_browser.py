@@ -162,9 +162,54 @@ def assert_competition_navigation(browser, base, width):
     page.close()
 
 
+def assert_archive_forward_race(browser, base, static):
+    """Resolve real 2025 data after Forward updates the URL but before hashchange."""
+    page = browser.new_page(viewport=dict(width=390, height=844), reduced_motion='reduce')
+    page.goto(base)
+    expect(page.locator('.home-context')).to_be_visible()
+    page.evaluate("""() => {
+        const fetchOriginal = window.fetch;
+        window.heldSeasons = [];
+        window.fetch = async (...args) => {
+            const response = await fetchOriginal(...args);
+            if (response.url.endsWith('/api/season?year=2025') || response.url.endsWith('/seasons/2025.json')) {
+                const read = response.json.bind(response);
+                response.json = async () => {
+                    const data = await read();
+                    return new Promise(resolve => heldSeasons.push(() => resolve(data)));
+                };
+            }
+            return response;
+        };
+        addEventListener('popstate', () => {
+            if (location.hash.startsWith('#archive?year=2026')) {
+                window.fetch = fetchOriginal;
+                for (const release of heldSeasons.splice(0)) release();
+            }
+        });
+    }""")
+    page.goto(base + '/#archive?year=2025')
+    page.wait_for_function('heldSeasons.length === 1')
+    page.select_option('#archive-year', '2026')
+    first = page.locator('[data-game]').first
+    expect(first).to_have_attribute('data-game', '2026-r1-0')
+    target = page.url
+    page.go_back()
+    expect(page.locator('#archive-year')).to_have_value('2025')
+    if not static:  # The static reader reuses the first pending request.
+        page.wait_for_function('heldSeasons.length === 2')
+    page.go_forward()
+    page.wait_for_function('heldSeasons.length === 0')
+    expect(first).to_have_attribute('data-game', '2026-r1-0')
+    expect(page.locator('#archive-year')).to_have_value('2026')
+    expect(page).to_have_url(target)
+    page.close()
+
+
 def assert_match_centre(browser, shots, base, static):
     mode = 'static' if static else 'api'
     assert_missing_issue(browser, base, static)
+    assert_archive_forward_race(browser, base, static)
     endpoint = '**/data/centre/2026.json' if static else '**/api/centre?year=2026'
     for width in [390, 1440]:
         assert_competition_navigation(browser, base, width)

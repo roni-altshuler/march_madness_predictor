@@ -41,7 +41,8 @@ def source_file(source):
 
 
 def box_stats(game, lookup):
-    stats, estimates = [], []
+    stats: list[int] = []
+    estimates: list[float] = []
     for side, other in [('home', 'away'), ('away', 'home')]:
         row = lookup.get((game['id'], game[side + '_id']))
         if not row:

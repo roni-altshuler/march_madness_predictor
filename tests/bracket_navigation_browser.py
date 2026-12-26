@@ -37,7 +37,7 @@ def assert_bracket_navigation(browser, shots, base, static):
             page.locator('#mobile-round').focus();page.keyboard.press('ArrowDown');page.keyboard.press('Enter')
             check_round(3,'Elite Eight');expect(page.locator('#mobile-round')).to_be_focused()
             page.select_option('#mobile-round','2')
-        for selected in [1,2,3,0,1]:region(selected);check_round(2,'Sweet 16')
+        for region_index in [1,2,3,0,1]:region(region_index);check_round(2,'Sweet 16')
         page.locator('#season-content').screenshot(path=str(shots/f'bracket-navigation-region-{viewport}.png'))
         regional_state=state()
         region(4);check_round(0,'Final Four')

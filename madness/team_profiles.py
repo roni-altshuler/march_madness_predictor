@@ -4,10 +4,55 @@ Verified schedule IDs join modern appearances. Uncrosswalked archive keys stay
 in a separate namespace; spelling similarity never establishes school identity.
 """
 from collections import defaultdict
+from typing import NotRequired, TypedDict
+
+
+class _ProfileGame(TypedDict):
+    id: str
+    round: int
+    round_name: str
+    opponent_id: str
+    opponent_name: str
+    status: str
+    advanced: bool
+    result: str
+    score_for: int | None
+    score_against: int | None
+    date_utc: str | None
+    opponent_profile_id: NotRequired[str]
+
+
+class _Appearance(TypedDict):
+    year: int
+    archive_id: str
+    name: str
+    seed: int
+    region: int
+    champion: bool
+    final_stage: str
+    played_wins: int
+    played_losses: int
+    no_contests: int
+    no_contest_advancements: int
+    scores_and_dates: int
+    form_available: bool
+    games: list[_ProfileGame]
+
+
+class _Profile(TypedDict):
+    id: str
+    identity_kind: str
+    source_id: str
+    appearances: list[_Appearance]
+    name: NotRequired[str]
+    totals: NotRequired[dict[str, int]]
+    coverage: NotRequired[dict[str, str | list[int]]]
+    separate_records: NotRequired[list[dict[str, str | int]]]
 
 
 def build_team_profiles(archive, features, provenance):
-    profiles, assignments = {}, {}
+    profiles: dict[str, _Profile] = {}
+    assignments: dict[str, dict[str, str]] = {}
     cancelled = set(provenance.get('cancelled_years', []))
     for year, season in sorted(archive.items(), key=lambda item: int(item[0])):
         season_year = int(year)
@@ -30,7 +75,7 @@ def build_team_profiles(archive, features, provenance):
                 id=key, identity_kind='verified_schedule_id' if espn_id else 'archive_key',
                 source_id=str(espn_id) if espn_id else raw_id, appearances=[]))
             profile['name'] = team['name']
-            games = []
+            games: list[_ProfileGame] = []
             for game in sorted(season['games'], key=lambda g: g['round']):
                 if raw_id not in (game['a'], game['b']):
                     continue

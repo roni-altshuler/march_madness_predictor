@@ -181,9 +181,10 @@ def assert_model_brackets(browser,shots,base,static):
         context,page,errors=fresh('#2027');expect(page.locator('#field-file')).to_be_visible()
         expect(page.get_by_text('FIELD NOT ANNOUNCED',exact=True)).to_be_visible()
         teams=json.loads((ROOT/'data/derived/archive.json').read_text())['2026']['teams']
-        field=dict(season=2026,status='test_only_local_scenario',expected_teams=68,expected_opening_games=4,slots=[[dict(id=t['id'],name=t['name'],seed=t['seed'])] for t in teams])
+        slots=[[dict(id=t['id'],name=t['name'],seed=t['seed'])] for t in teams]
         for i in [1,5,17,21]:
-            team=dict(field['slots'][i][0]);team.update(id=f'test-only-opening-{i}',name=f'Test only opening {i}');field['slots'][i].append(team)
+            team=dict(slots[i][0]);team.update(id=f'test-only-opening-{i}',name=f'Test only opening {i}');slots[i].append(team)
+        field=dict(season=2026,status='test_only_local_scenario',expected_teams=68,expected_opening_games=4,slots=slots)
         def upload(value):page.set_input_files('#field-file',{'name':'structural-test-only.json','mimeType':'application/json','buffer':json.dumps(value).encode()})
         upload(dict(season=2027,status='unknown'));expect(page.locator('#import-status')).to_contain_text('field is unknown')
         expect(page.locator('#import-result .game')).to_have_count(0)

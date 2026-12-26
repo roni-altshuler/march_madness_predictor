@@ -84,13 +84,18 @@ def metrics(rows):
     y = np.asarray([r['y'] for r in rows])
     # Mirror orientation for a symmetric reliability curve; effective n stays unmirrored.
     cp, cy = np.r_[p, 1-p], np.r_[y, 1-y]
-    bins = []
+    bins, errors = [], []
     for lo in np.arange(0, 1, 0.1):
         mask = (cp >= lo) & (cp < lo+0.1 if lo < .9 else cp <= 1)
-        bins.append(dict(lower=round(float(lo), 1), count=int(mask.sum()),
-                         predicted=float(cp[mask].mean()) if mask.any() else None,
-                         observed=float(cy[mask].mean()) if mask.any() else None))
-    ece = sum(b['count']*abs(b['predicted']-b['observed']) for b in bins if b['count'])/len(cp)
+        count = int(mask.sum())
+        predicted = observed = None
+        if count:
+            predicted = float(cp[mask].mean())
+            observed = float(cy[mask].mean())
+            errors.append(count * abs(predicted - observed))
+        bins.append(dict(lower=round(float(lo), 1), count=count,
+                         predicted=predicted, observed=observed))
+    ece = sum(errors) / len(cp)
     return dict(n=len(y), brier=float(np.mean((p-y)**2)),
                 log_loss=float(-np.mean(y*np.log(p)+(1-y)*np.log(1-p))),
                 accuracy=float(np.mean(np.where(p==.5, .5, (p>.5)==y))), ece=ece, calibration=bins)

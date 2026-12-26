@@ -7,7 +7,7 @@
   try {
     const saved = localStorage.getItem('marchlab.theme');
     if (valid(saved)) choice = saved;
-  } catch (_) { /* The system choice still works when storage is unavailable. */ }
+  } catch { /* The system choice still works when storage is unavailable. */ }
 
   function apply() {
     root.dataset.themeChoice = choice;
@@ -17,12 +17,13 @@
   system.addEventListener('change', () => { if (choice === 'system') apply(); });
   document.addEventListener('DOMContentLoaded', () => {
     const select = document.querySelector('#theme-choice');
+    if (!(select instanceof HTMLSelectElement)) return;
     select.value = choice;
     select.addEventListener('change', () => {
       if (!valid(select.value)) return;
       choice = select.value;
       apply();
-      try { localStorage.setItem('marchlab.theme', choice); } catch (_) { /* Keep the current choice for this visit. */ }
+      try { localStorage.setItem('marchlab.theme', choice); } catch { /* Keep the current choice for this visit. */ }
     });
   });
 })();

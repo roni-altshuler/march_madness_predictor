@@ -75,6 +75,6 @@ def add_scouting_context(state):
                     scored.append(game)
             expected = sum(g['seed_probability'] for g in scored) if scored else None
             wins = sum(g['advanced'] for g in scored) if scored else None
+            difference = wins - expected if wins is not None and expected is not None else None
             record['seed_expectation'] = dict(scored_games=len(scored), recorded_wins=wins,
-                                            expected_wins=expected,
-                                            difference=wins - expected if scored else None)
+                                              expected_wins=expected, difference=difference)

@@ -40,7 +40,7 @@ export async function mountBracketHome(container,{summary,request,bracketMarkup,
           const [column]=card.dataset.game.split('-').map(Number);
           link.href=archiveHref({...origin,game:card.dataset.game,round:column+first})+'&open=1';link.setAttribute('aria-label',card.getAttribute('aria-label'));card.replaceWith(link);
         });
-        const sync=()=>history.replaceState(null,'',`#home?${new URLSearchParams({region,round})}`);
+        const sync=()=>history.replaceState(null,'',`#home?${new URLSearchParams({region:String(region),round:String(round)})}`);
         target.querySelectorAll('[data-home-region]').forEach(button=>button.onclick=()=>{region=Number(button.dataset.homeRegion);round=region===4?5:1;sync();draw(`[data-home-region="${region}"]`);});
         target.querySelector('#home-round').onchange=event=>{round=Number(event.target.value);sync();draw('#home-round');};
         if(focus)target.querySelector(focus)?.focus({preventScroll:true});

@@ -1,6 +1,5 @@
 import math
 import hashlib
-import numpy as np
 import pytest
 from madness.data import ROOT, read, games, ingest_archive, feature_table
 from madness.model import fit, predict, vector, metrics, calibrate

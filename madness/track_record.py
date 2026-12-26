@@ -2,9 +2,16 @@
 from collections import Counter
 from datetime import datetime, time, timezone, timedelta
 from itertools import groupby
+from typing import TypedDict
 import math
 
 RECENT_GAMES = 20
+
+
+class _CalendarRow(TypedDict):
+    season: int
+    date_utc: str
+    correct: int
 
 
 def timestamp(value):
@@ -27,11 +34,13 @@ def counts(rows):
 
 def calendar_points(rows):
     """Whole UTC ISO weeks; pooled integer counts, not means of percentages."""
-    points, cumulative, recent, prior_season = [], [], [], None
+    points, prior_season = [], None
+    cumulative: list[_CalendarRow] = []
+    recent: list[_CalendarRow] = []
     def week(row):
         return row['season'], timestamp(row['date_utc']).isocalendar()[:2]
-    for (season, (iso_year, iso_week)), batch in groupby(rows, key=week):
-        batch = list(batch)
+    for (season, (iso_year, iso_week)), group in groupby(rows, key=week):
+        batch = list(group)
         if season != prior_season:
             recent = []
         prior_season = season
@@ -58,7 +67,8 @@ def build_track_record(archive, predictions, evaluation, historical, as_of, fore
     games = {g['id']: (g, season) for season in archive.values() for g in season['games']}
     def collect(source, prospective=False):
         duplicates = Counter(row.get('game_id') for row in source)
-        rows, excluded = [], Counter()
+        rows = []
+        excluded: Counter[str] = Counter()
         for prediction in source:
             year = prediction.get('season')
             if not prospective and (not isinstance(year, int) or not first <= year <= last):

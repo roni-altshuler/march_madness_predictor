@@ -1,6 +1,8 @@
 """Test-only latency controls; static success delegates unchanged saved-table calculations."""
 import json
+from pathlib import Path
 from urllib.parse import parse_qs,urlsplit
+from playwright.sync_api import Route, expect
 
 STATIC_WRAPPER='''
 export async function request(path,options={}){
@@ -16,7 +18,8 @@ export async function request(path,options={}){
 
 class SeedRequestGate:
     def __init__(self,page,root,static,holds):
-        self.page=page;self.static=static;self.holds=list(holds);self.pending=[]
+        self.page=page;self.static=static;self.holds=list(holds)
+        self.pending: list[Route] = []
         if static:
             page.add_init_script('window.__seedGate='+json.dumps(dict(holds=holds,pending=[]))+';')
             source=(root/'web/static_api.js').read_text()
@@ -25,7 +28,7 @@ class SeedRequestGate:
             source=source.replace(marker,'async function originalRequest(path,options={}){')+STATIC_WRAPPER
             page.route('**/static_api.js',lambda route:route.fulfill(status=200,content_type='text/javascript',body=source))
         else:
-            def handler(route):
+            def handler(route: Route):
                 q=parse_qs(urlsplit(route.request.url).query)
                 for i,h in enumerate(self.holds):
                     if q.get('year')==['2027'] and all(q.get(k)==[str(h[k])] for k in ['a','b','model']):
@@ -57,8 +60,6 @@ class SeedRequestGate:
     def settle(self):
         self.page.evaluate('()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
 
-from pathlib import Path
-from playwright.sync_api import expect
 ROOT=Path(__file__).resolve().parents[1]
 
 

@@ -568,7 +568,7 @@ def run():
         shots=ROOT/'docs/screenshots';shots.mkdir(exist_ok=True,parents=True)
         with sync_playwright() as p:
             channel=os.environ.get('MARCH_BROWSER_CHANNEL','msedge')
-            browser=p.chromium.launch(headless=True,**({} if channel=='chromium' else {'channel':channel}))
+            browser=p.chromium.launch(headless=True,channel=None if channel=='chromium' else channel)
             page=browser.new_page(viewport={'width':1440,'height':1000})
             errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
             page.goto(BASE);expect(page.get_by_role('heading',name='2026 bracket',exact=True)).to_be_visible()
@@ -638,7 +638,8 @@ def run():
             page.select_option('#mobile-round','0')
             page.screenshot(path=str(shots/'archive-mobile.png'),full_page=True)
             page.locator('.game').first.click();expect(page.locator('dialog')).to_be_visible()
-            assert page.locator('dialog').bounding_box()['width']<=390
+            dialog_box=page.locator('dialog').bounding_box()
+            assert dialog_box is not None and dialog_box['width']<=390
             page.keyboard.press('Escape')
             assert_team_profiles(page,shots)
             assert_profile_navigation_regressions(page)

@@ -1,5 +1,6 @@
 """Pinned archive ingestion. Outcomes are labels, never model features."""
 from pathlib import Path
+from typing import TypedDict
 import hashlib
 import json
 
@@ -7,6 +8,14 @@ ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE_COMMIT = "036bc619ab30705476da9a420279c4d177365e7d"
 ARCHIVE_URL = "https://github.com/possibly-wrong/ncaa-tournament"
 ROUNDS = ["Round of 64", "Round of 32", "Sweet 16", "Elite Eight", "Final Four", "Championship"]
+
+
+class _ArchiveTeam(TypedDict):
+    id: str
+    name: str
+    seed: int
+    wins: int
+    slot: int
 
 
 def dump(path, data):
@@ -25,7 +34,7 @@ def ingest_archive(persist=True):
         year = int(path.stem)
         assert year != 2020, "2020 tournament was cancelled"
         hashes[path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
-        teams = []
+        teams: list[_ArchiveTeam] = []
         for i, line in enumerate(path.read_text().splitlines()):
             name, seed, wins = line.split()
             teams.append(dict(id=name, name=name, seed=int(seed), wins=int(wins), slot=i))

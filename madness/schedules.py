@@ -1,6 +1,7 @@
 """Optional open schedule ingestion with a conservative March 1 feature horizon."""
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import datetime
+from typing import TypedDict
 import hashlib
 import re
 import urllib.request
@@ -57,6 +58,24 @@ ALIASES = {
 }
 
 
+class _TeamState(TypedDict):
+    elo: float
+    n: int
+    wins: int
+    margin_total: float
+
+
+class _ScheduleCoverage(TypedDict):
+    season: int
+    source_rows: int
+    pre_cutoff_games: int
+    mapped_main_bracket_teams: int
+    missing: list[dict[str, str]]
+    cutoff_utc: str
+    source_url: str
+    sha256: str
+
+
 def norm(name):
     return re.sub(r'[^a-z0-9]', '', name.lower())
 
@@ -88,7 +107,8 @@ def download_schedules(years, allow_refresh=False):
 
 def build_features():
     archive = read(ROOT / 'data/derived/archive.json')
-    features, coverage = {}, []
+    features = {}
+    coverage: list[_ScheduleCoverage] = []
     for path in sorted((ROOT / 'data/raw').glob('mbb_schedule_*.parquet')):
         year = int(path.stem.rsplit('_',1)[1])
         columns = ['id','date','home_id','away_id','home_location','away_location',
@@ -96,8 +116,9 @@ def build_features():
                    'home_score','away_score','neutral_site','status_type_name','status_type_completed']
         rows = pq.read_table(path,columns=columns).to_pylist()
         cutoff = f'{year}-03-01T00:00:00+00:00'
-        ids, names = {}, {}
-        states, seen, used = {}, set(), 0
+        ids: dict[str, set[str]] = {}
+        states: dict[str, _TeamState] = {}
+        names, seen, used = {}, set(), 0
         for g in sorted(rows, key=lambda r:(str(r['date']), str(r['id']))):
             dt = datetime.fromisoformat(str(g['date']).replace('Z','+00:00'))
             if dt >= datetime.fromisoformat(cutoff):
@@ -126,20 +147,20 @@ def build_features():
             delta = 20*(float(hs>aws)-expected)
             home['elo'] += delta
             away['elo'] -= delta
-            for state, margin in ((home,hs-aws),(away,aws-hs)):
-                state['n'] += 1
-                state['wins'] += int(margin>0)
-                state['margin_total'] += margin
+            for side_state, margin in ((home,hs-aws),(away,aws-hs)):
+                side_state['n'] += 1
+                side_state['wins'] += int(margin>0)
+                side_state['margin_total'] += margin
             used += 1
         mapped, missing = {}, []
         for t in archive.get(str(year), {}).get('teams', []):
             name = SEASON_ALIASES.get(year,{}).get(t['id'],ALIASES.get(t['id'], t['id']))
             aliases = name if isinstance(name,list) else [name]
-            candidates = set().union(*(ids.get(norm(n),set()) for n in aliases))
-            if len(candidates)!=1:
+            candidate_ids = set().union(*(ids.get(norm(n),set()) for n in aliases))
+            if len(candidate_ids)!=1:
                 missing.append(dict(team=t['id'], reason='no unambiguous exact name crosswalk'))
                 continue
-            tid = next(iter(candidates))
+            tid = next(iter(candidate_ids))
             state = states.get(tid)
             if state is None or state['n'] < 10:
                 missing.append(dict(team=t['id'], reason='fewer than 10 pre-March completed games'))
@@ -165,8 +186,8 @@ def build_features():
             fa=features[str(year)].get(g['a']);fb=features[str(year)].get(g['b'])
             if not fa or not fb:
                 continue
-            expected={fa['espn_id'],fb['espn_id']}
-            candidates=[r for r in schedule if {str(r['home_id']),str(r['away_id'])}==expected
+            expected_pair={fa['espn_id'],fb['espn_id']}
+            candidates=[r for r in schedule if {str(r['home_id']),str(r['away_id'])}==expected_pair
                         and (r.get('tournament_id')==22 or 'NCAA' in str(r.get('notes_headline')))
                         and str(r['date'])>f'{year}-03-01']
             if len(candidates)!=1:

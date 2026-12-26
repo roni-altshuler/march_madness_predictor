@@ -37,7 +37,8 @@ class Team:
     def __init__(self):
         self.opponents = []
         self.margins = []
-        self.boxes = self.margin = self.poss = self.turns = self.boards = 0
+        self.boxes = self.margin = self.turns = self.boards = 0
+        self.poss = 0.0
         self.all_boards = self.made = self.attempts = 0
 
     def add(self, game, side, other):
@@ -85,11 +86,14 @@ def replay(rows, as_of):
     """Use an extra full UTC day of separation. Freeze NCAA features before the event."""
     ordered = sorted(rows, key=lambda g: (g['utc'], g['id']))
     first = next((g['utc'][:10] for g in ordered if g['event'] == '22'), None)
-    teams, cursor = defaultdict(Team), 0
+    teams: defaultdict[str, Team] = defaultdict(Team)
+    cursor = 0
 
     def cutoff(g):
         day = min(g['utc'][:10], as_of[:10])
         if g['event'] == '22':
+            if first is None:
+                raise ValueError('Missing NCAA tournament start date')
             day = min(first, day)
         return (date.fromisoformat(day) - timedelta(days=1)).isoformat()
 
@@ -171,7 +175,9 @@ def build_report():
                                       'artifacts/evaluation.json')]
     first, last = evaluation['holdout']
     saved = {g['game_id']: g for g in forecasts['seed'] if first <= g['season'] <= last}
-    prior, train_years, seasons, paired, bracket = [], [], {}, [], 0
+    prior: list[tuple[list[float], int]] = []
+    train_years: list[int] = []
+    seasons, paired, bracket = {}, [], 0
     for year in sorted(map(int, manifest['seasons'])):
         rows = games_for(year)
         weights = fit(prior) if prior else None

@@ -36,8 +36,12 @@ def issue(data, directory):
     return path
 
 
-if __name__ == '__main__':
+def main():
     from .centre import REPORT, season_centre
     from .data import read
     year = max(map(int, read(REPORT)['seasons']))
     print(issue(season_centre(year), CENTRE / 'issues'))
+
+
+if __name__ == '__main__':
+    main()

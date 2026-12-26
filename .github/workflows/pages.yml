@@ -1,17 +1,36 @@
 name: Publish March Lab
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+    inputs:
+      deploy_pages:
+        description: Publish the verified main build to GitHub Pages
+        type: boolean
+        default: false
 permissions:
   contents: read
-  pages: write
-  id-token: write
-concurrency:
-  group: march-pages
-  cancel-in-progress: true
 jobs:
+  authorize:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main' &&
+      toJSON(inputs.deploy_pages) == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      # Actions expression comparisons ignore case. Check the exact ref before any build.
+      - name: Confirm the exact release branch and opt-in
+        shell: bash
+        env:
+          OPT_IN: ${{ toJSON(inputs.deploy_pages) }}
+        run: |
+          [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_REF" == refs/heads/main && "$OPT_IN" == true ]]
+  verify:
+    needs: authorize
+    uses: ./.github/workflows/verify.yml
   build:
+    needs: verify
+    if: needs.verify.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -25,17 +44,31 @@ jobs:
       - run: python -m pip install -r requirements.txt
       - run: python -m pytest -q
       - run: python -m madness export
-      - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
   deploy:
     needs: build
+    if: >-
+      needs.build.result == 'success' &&
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main' &&
+      toJSON(inputs.deploy_pages) == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: march-pages
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: false
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4

@@ -23,7 +23,7 @@ export async function mountTrackRecord(container,{request,params,isCurrent}){
   const data=()=>season==='all'?report[view]:{...report[view].seasons[season],records:report[view].records.filter(row=>String(row.season)===season)};
   const sync=()=>{
     if(!current())return;
-    history.replaceState(null,'',`#record?${new URLSearchParams({view,season,point,page})}`);ownedHash=location.hash;
+    history.replaceState(null,'',`#record?${new URLSearchParams({view,season,point:String(point),page:String(page)})}`);ownedHash=location.hash;
   };
   const selectPoint=index=>{
     const points=data().points;point=Math.max(0,Math.min(points.length-1,index));

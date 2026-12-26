@@ -15,13 +15,14 @@ def state():
 
 def payload(state,year,game=None):
     year=str(year);archive=state['archive'][year]
-    season=dict(archive,features=state['features'].get(year,{}),available_models=list(state['historical'].get(year,{})))
+    features=state['features'].get(year,{})
+    season=dict(archive,features=features,available_models=list(state['historical'].get(year,{})))
     game=game or archive['games'][-1]
     forecasts={}
     for kind,model in state['historical'].get(year,{}).items():
         if game['status']!='played':
             continue
-        fa=season['features'].get(game['a']);fb=season['features'].get(game['b'])
+        fa=features.get(game['a']);fb=features.get(game['b'])
         if kind=='form' and (not fa or not fb):
             continue
         p=predict(model,game['seed_a'],game['seed_b'],fa,fb)

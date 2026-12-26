@@ -1,14 +1,20 @@
 """Scoring/audit regressions use synthetic fixtures; none are published as data."""
 import copy
+from typing import TypedDict
 import pytest
-from madness.data import ROOT, read
 from madness.model import metrics
 from madness.server import load_state
 from madness.track_record import build_track_record, calendar_points, counts
 
 
+class FixtureSeason(TypedDict):
+    teams: list[dict[str, str]]
+    games: list[dict[str, str | int | None]]
+
+
 def fixture(entries):
-    archive, predictions, historical = {}, [], {}
+    archive: dict[str, FixtureSeason] = {}
+    predictions, historical = [], {}
     for index, (year, date, p, winner) in enumerate(entries):
         season = archive.setdefault(str(year), dict(teams=[dict(id='a', name='A'), dict(id='b', name='B')], games=[]))
         game = dict(id=f'{year}-{index:02}', season=year, round=1, round_name='Fixture round', a='a', b='b',
@@ -20,8 +26,9 @@ def fixture(entries):
     return archive, dict(seed=predictions), dict(holdout=[2021, 2026]), historical
 
 
-def build(data, **kwargs):
-    return build_track_record(*data, as_of='2026-10-03', **kwargs)
+def build(data, *, forecasts=()):
+    archive, predictions, evaluation, historical = data
+    return build_track_record(archive, predictions, evaluation, historical, as_of='2026-10-03', forecasts=forecasts)
 
 
 @pytest.mark.parametrize('winner,expected', [('a', 1), ('b', 0)])

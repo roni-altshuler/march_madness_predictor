@@ -1,4 +1,3 @@
-import copy
 import json
 import subprocess
 import pytest
@@ -43,10 +42,10 @@ def test_published_seed_and_form_tables_match_python(public):
             for b in range(1,17):
                 assert table['seed'][kind]['probabilities'][a-1][b-1]==predict(table['models'][kind],a,b)
     teams=read(public/'data/seasons/2026.json')['teams'];seeds={t['id']:t['seed'] for t in teams}
-    for a in ('Duke','Connecticut','Michigan'):
-        for b in ('Duke','Connecticut','Michigan'):
-            i,j=table['teams'].index(a),table['teams'].index(b)
-            assert table['form'][i][j]==predict(table['models']['form'],seeds[a],seeds[b],f[a],f[b])
+    for team_a in ('Duke','Connecticut','Michigan'):
+        for team_b in ('Duke','Connecticut','Michigan'):
+            i,j=table['teams'].index(team_a),table['teams'].index(team_b)
+            assert table['form'][i][j]==predict(table['models']['form'],seeds[team_a],seeds[team_b],f[team_a],f[team_b])
 
 
 @pytest.mark.parametrize('kind',['seed','seed_curve','form'])

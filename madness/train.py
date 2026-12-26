@@ -1,7 +1,30 @@
 """Expanding-window tournament evaluation; season is the unit of time separation."""
+from typing import NotRequired, TypedDict
 from .data import ROOT, dump, games, feature_table
 from .model import fit, design, calibrate, predict, metrics
 import numpy as np
+
+
+class _Prediction(TypedDict):
+    game_id: str
+    season: int
+    round: int
+    y: int
+    p: float
+    train_through: NotRequired[int]
+    calibration_through: NotRequired[int | None]
+
+
+class _Snapshot(TypedDict):
+    kind: str
+    features: list[str]
+    coef: list[float]
+    temperature: float
+    n_train: int
+    train_seasons: list[int]
+    ridge: float
+    calibration_n: int
+    calibration_through: NotRequired[int]
 
 
 def paired_uncertainty(records, challenger, baseline='seed'):
@@ -27,9 +50,9 @@ def paired_uncertainty(records, challenger, baseline='seed'):
 def train():
     rows, features = games(), feature_table()
     years = sorted({g['season'] for g in rows})
-    records = {k:[] for k in ('coin', 'seed_pick', 'seed', 'seed_curve', 'form')}
-    snapshots = {}
-    prior_raw = {k:[] for k in ('seed', 'seed_curve', 'form')}
+    records: dict[str, list[_Prediction]] = {k:[] for k in ('coin', 'seed_pick', 'seed', 'seed_curve', 'form')}
+    snapshots: dict[str, dict[str, _Snapshot]] = {}
+    prior_raw: dict[str, list[_Prediction]] = {k:[] for k in ('seed', 'seed_curve', 'form')}
     for year in years:
         if year < 1995:
             continue
@@ -50,16 +73,16 @@ def train():
                 f = features.get(str(year), {})
                 raw = predict(dict(model,temperature=1), g['seed_a'],g['seed_b'],f.get(g['a']),f.get(g['b']))
                 p = predict(model,g['seed_a'],g['seed_b'],f.get(g['a']),f.get(g['b']))
-                record = dict(game_id=g['id'], season=year, round=g['round'], y=int(g['winner']==g['a']), p=p,
-                              train_through=max(model['train_seasons']), calibration_through=model.get('calibration_through'))
+                record: _Prediction = dict(game_id=g['id'], season=year, round=g['round'], y=int(g['winner']==g['a']), p=p,
+                                           train_through=max(model['train_seasons']), calibration_through=model.get('calibration_through'))
                 records[kind].append(record)
-                prior_raw[kind].append(dict(record,p=raw))
+                prior_raw[kind].append({**record, 'p': raw})
         for g in current:
-            base = dict(game_id=g['id'],season=year,round=g['round'],y=int(g['winner']==g['a']))
-            records['coin'].append(dict(base,p=.5))
+            base: _Prediction = dict(game_id=g['id'],season=year,round=g['round'],y=int(g['winner']==g['a']),p=.5)
+            records['coin'].append(base)
             # A deterministic seed pick is not a meaningful log-loss forecaster. Use explicit 75% confidence.
             p = .75 if g['seed_a']<g['seed_b'] else .25 if g['seed_a']>g['seed_b'] else .5
-            records['seed_pick'].append(dict(base,p=p))
+            records['seed_pick'].append({**base, 'p': p})
     def summarize(start,end, ids=None):
         return {k:metrics([r for r in v if start<=r['season']<=end and (ids is None or r['game_id'] in ids)])
                 for k,v in records.items()}

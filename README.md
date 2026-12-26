@@ -61,6 +61,13 @@ including the First Four. These links also work in a local static export.
 Changing the year keeps the selected tournament. An unavailable season, event
 or mismatched game shows an explanation and a way to choose another selection.
 
+This revision adds the [2026 Final Four venues and box scores](docs/MATCH_CENTRE.md#final-four-game-records)
+to Match centre. To inspect the championship game in a local build, append
+`#centre?year=2026&event=NCAA+tournament&game=401856600&inspect=1` to the
+site URL. The three cards show the local date alongside the UTC schedule
+time. These postgame details are excluded from predictions. This feature
+also awaits a Pages release.
+
 The UI includes year and region navigation, interactive bracket graphs, matchup
 details with available scores and dates, team comparisons, historical model
 snapshots, exact advancement probabilities, reproducible bracket draws, a seed
@@ -205,7 +212,7 @@ Blocked storage keeps the current visit usable but cannot persist a choice.
 |---|---|---|
 | Main-bracket archive | 41 tournaments, 1985–2026; 2,583 advancements | 1939–1984 absent; 2020 cancelled; preliminary games/losers absent |
 | Played model labels | 2,582 games | Oregon–VCU 2021 no-contest excluded |
-| Modern scores/dates | All 1,259 played main-bracket games in 2006–2026 excluding 2020 | Scores/dates before 2006 absent; venues/geographic region names absent |
+| Modern scores/dates | All 1,259 played main-bracket games in 2006–2026 excluding 2020 | No earlier scores or geographic region names. Venue coverage is separate in Match centre. |
 | Pre-March team features | All 64 main-bracket teams in each of 20 seasons, 2006–2026 excluding 2020 | No pre-2006 form features; no claim of complete NCAA regular-season coverage |
 | Team tournament profiles | Published modern ESPN-ID records; separate uncrosswalked exact archive-key records | No complete-career aggregation, rosters, player statistics or qualification history |
 | 2027 field | Format and dates; no entrants | Actual teams, seeds and opening placements await announcement |

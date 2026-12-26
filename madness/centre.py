@@ -9,6 +9,7 @@ from itertools import groupby
 import numpy as np
 
 from .centre_data import CENTRE
+from .game_records import tournament_sites
 from .data import ROOT, read, dump
 from .model import metrics, sigmoid
 from .issue import model_hash, read_issue
@@ -308,6 +309,12 @@ def season_centre(year):
     if ledger is not None:
         attach_issue(data, ledger, digest)
     model['projections'] = sum('issued_at' in game for game in games)
+    try:
+        if sites := tournament_sites(data):
+            data['game_records'] = sites
+    except (OSError, ValueError):
+        # An unavailable supplement must not hide a verified season or its estimates.
+        data['game_record_error'] = True
     return data
 
 

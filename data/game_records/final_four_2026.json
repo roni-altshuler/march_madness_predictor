@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "season": 2026,
+  "event": "22",
+  "checked_utc": "2026-12-26T07:17:22+00:00",
+  "published_at": null,
+  "schedule_csv_sha256": "027ad67081dd4042f5c88ac67d7b9f7211bb0bfc3864efdf51227bf7cbbc0262",
+  "venue": {
+    "name": "Lucas Oil Stadium",
+    "city": "Indianapolis",
+    "state": "IN",
+    "wikidata": "Q867160",
+    "revision": 2544776230,
+    "license": "CC0 1.0"
+  },
+  "games": [
+    {
+      "id": "401856598",
+      "archive": "2026-r5-0",
+      "local_date": "2026-04-04",
+      "utc": "2026-04-04T22:09Z",
+      "home": "41",
+      "away": "356",
+      "home_score": 71,
+      "away_score": 62,
+      "box_score": "https://uconnhuskies.com/sports/mens-basketball/stats/2025/illinois/boxscore/25484"
+    },
+    {
+      "id": "401856599",
+      "archive": "2026-r5-1",
+      "local_date": "2026-04-04",
+      "utc": "2026-04-05T01:19Z",
+      "home": "12",
+      "away": "130",
+      "home_score": 73,
+      "away_score": 91,
+      "box_score": "https://arizonawildcats.com/sports/mens-basketball/stats/2025/michigan/boxscore/31728"
+    },
+    {
+      "id": "401856600",
+      "archive": "2026-r6-0",
+      "local_date": "2026-04-06",
+      "utc": "2026-04-07T00:50Z",
+      "home": "130",
+      "away": "41",
+      "home_score": 69,
+      "away_score": 63,
+      "box_score": "https://uconnhuskies.com/sports/mens-basketball/stats/2025-26/michigan/boxscore/25486"
+    }
+  ]
+}
